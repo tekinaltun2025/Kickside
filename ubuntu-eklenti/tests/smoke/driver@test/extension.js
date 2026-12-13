@@ -14,6 +14,19 @@ Gio._promisify(Shell.Screenshot.prototype, 'screenshot_area', 'screenshot_area_f
 
 const sleep = ms => new Promise(res => GLib.timeout_add(GLib.PRIORITY_DEFAULT, ms, () => { res(); return GLib.SOURCE_REMOVE; }));
 
+// Koşul sağlanana dek yoklar (sabit uyku yerine). Zaman aşımında false döner; asıl denetimi çağıran yapar.
+async function waitFor(cond, timeout = 4000, every = 50) {
+    for (let t = 0; t < timeout; t += every) {
+        try {
+            if (cond()) return true;
+        } catch (_e) {
+            // bileşen henüz yok: beklemeye devam
+        }
+        await sleep(every);
+    }
+    return false;
+}
+
 function find(root, name) {
     if (root.name === name) return root;
     for (const c of root.get_children?.() ?? []) {
@@ -896,7 +909,13 @@ export default class Driver extends Extension {
             this.app.providers.cal = cal;
             this.app.refresh();
             this._click('ska-tab-cal');
-            await sleep(150);
+            const ysOf = a => a.get_transformed_extents().origin.y;
+            const calRows = () => findAll(this._w('ska-list'), a => a.has_style_class_name?.('ska-ev'));
+            // yerleşim oturana dek bekle: 6 satır, çizgi var ve 1. ile 2. satır arasında
+            await waitFor(() => {
+                const r = calRows();
+                return r.length === 6 && ysOf(r[0]) < ysOf(this._w('ska-now')) && ysOf(this._w('ska-now')) < ysOf(r[1]);
+            });
             const L = labels(this.popup.actor);
             this._ok(L.includes('Google Calendar'), 'alt başlık');
             const groups = L.filter(t => ['Today', 'Tomorrow', 'Monday, Dec 14'].includes(t));
@@ -907,15 +926,19 @@ export default class Driver extends Extension {
             const todayRows = findAll(this._w('ska-list'), a => a.has_style_class_name?.('ska-ev'));
             this._eq(todayRows.length, 6);
             // çizgi 09:30 ile 13:00 etkinliği arasında
-            const ys = a => a.get_transformed_extents().origin.y;
+            const ys = ysOf;
             this._ok(ys(todayRows[0]) < ys(now) && ys(now) < ys(todayRows[1]), 'çizgi yanlış yerde');
             this._eq(todayRows.map(r => r.has_style_class_name('ska-ev-past')), [true, false, false, false, false, false], 'geçmiş soluk');
             await both('takvim-hazir');
             // zaman ilerleyince çizgi ve soluklaşma güncellenir
             NOW = new Date(2026, 11, 12, 13, 45);
             this.app.tick();
-            await sleep(200);
-            const rows2 = findAll(this._w('ska-list'), a => a.has_style_class_name?.('ska-ev'));
+            // soluklaşma ve çizgi yeni yerine oturana dek bekle (en çok 4 sn)
+            await waitFor(() => {
+                const r = calRows();
+                return r.length === 6 && r[1].has_style_class_name('ska-ev-past') && ys(r[1]) < ys(this._w('ska-now')) && ys(this._w('ska-now')) < ys(r[2]);
+            });
+            const rows2 = calRows();
             this._eq(rows2.map(r => r.has_style_class_name('ska-ev-past')), [true, true, false, false, false, false], 'tikten sonra soluk');
             this._ok(ys(rows2[1]) < ys(this._w('ska-now')) && ys(this._w('ska-now')) < ys(rows2[2]), 'tikten sonra çizgi');
             NOW = new Date(2026, 11, 12, 11, 40);
@@ -1313,6 +1336,90 @@ export default class Driver extends Extension {
             this._ok(GLib.file_test(GLib.build_filenamev([dir, 'data.json.bozuk']), GLib.FileTest.EXISTS), 'bozuk dosya saklanmadı');
             Main.extensionManager.disableExtension(UUID);
             await sleep(400);
+        });
+
+        await this._step('yeni sürümden veri dosyası: bildirim, salt okunur oturum, görev eklenir ama dosya bayt bayt aynı kalır', async () => {
+            const dir = GLib.build_filenamev([GLib.get_user_data_dir(), 'sidekick-ai']);
+            const path = GLib.build_filenamev([dir, 'data.json']);
+            const text = JSON.stringify({version: 99, futureTop: {a: 1}, settings: {theme: 'system'}, notes: [],
+                tasks: [{id: 't1', title: 'Saved by the future', date: '2026-12-12', futureField: true}]}, null, 2);
+            GLib.file_set_contents(path, text);
+            const before = GLib.file_get_contents(path)[1];
+            const listing = () => {
+                const out = [];
+                const walk = (d, pre) => {
+                    const en = Gio.File.new_for_path(d).enumerate_children('standard::name,standard::type', 0, null);
+                    for (let i; (i = en.next_file(null));) {
+                        out.push(pre + i.get_name());
+                        if (i.get_file_type() === Gio.FileType.DIRECTORY) walk(GLib.build_filenamev([d, i.get_name()]), `${pre}${i.get_name()}/`);
+                    }
+                };
+                walk(dir, '');
+                return out.sort();
+            };
+            const files0 = listing();
+            Main.extensionManager.enableExtension(UUID);
+            const find1 = () => Main.messageTray.getSources().find(x => x.title === 'Sidekick AI')?.notifications.find(x => x.title.includes('newer version'));
+            this._ok(await waitFor(find1, 8000), 'bildirim gelmedi');
+            const n = find1();
+            this._eq([n.title, n.body], ['Sidekick AI: saved by a newer version',
+                'Your tasks and notes are shown, but changes will not be saved until Sidekick AI is updated.']);
+            this._scanText('bildirim: yeni sürüm', [n.title, n.body]);
+            bind();
+            await this._openMenu();
+            this._ok(labels(this.popup.actor).includes('Saved by the future'), 'eski görev listede görünmüyor');
+            this._type('Added while read-only');
+            this._enter();
+            await sleep(300);
+            this._ok(this.app.data.tasks.some(t => t.title === 'Added while read-only'), 'görev arayüzde eklenmedi');
+            this.app.tick();
+            this.ind.menu.close(false);
+            Main.extensionManager.disableExtension(UUID);
+            await sleep(400);
+            const after = GLib.file_get_contents(path)[1];
+            this._ok(new TextDecoder().decode(after) === new TextDecoder().decode(before), 'dosya değişti');
+            // klasörde yeni dosya yok: ne yedek, ne .bozuk, ne geçici dosya
+            this._eq(listing(), files0, 'salt okunurken klasör değişti');
+            GLib.unlink(path);
+        });
+
+        await this._step('özgün Sidekick verisi: ilk açılışta içe aktarılır, bildirim doğru, satırlar görünür, özgün dosya bayt bayt aynı', async () => {
+            const dir = GLib.build_filenamev([GLib.get_user_data_dir(), 'sidekick-ai']);
+            const legDir = GLib.build_filenamev([GLib.get_user_data_dir(), 'gorev-not']);
+            const legPath = GLib.build_filenamev([legDir, 'data.json']);
+            GLib.mkdir_with_parents(legDir, 0o700);
+            GLib.file_set_contents(legPath, JSON.stringify({version: 1, settings: {showMail: false}, futureTop: 1,
+                tasks: [{id: 't1', title: 'Legacy task', date: '2026-12-12', time: '09:30', remind: true}],
+                notes: [{id: 'n1', body: '# Legacy note one', updatedAt: '2026-12-01T00:00:00.000Z'},
+                    {id: 'n2', body: '# Legacy note two', updatedAt: '2026-12-02T00:00:00.000Z'}]}, null, 2));
+            const legBefore = new TextDecoder().decode(GLib.file_get_contents(legPath)[1]);
+            this._ok(!GLib.file_test(GLib.build_filenamev([dir, 'data.json']), GLib.FileTest.EXISTS), 'önceki adımdan veri dosyası kalmış');
+            Main.extensionManager.enableExtension(UUID);
+            const findN = () => Main.messageTray.getSources().find(x => x.title === 'Sidekick AI')?.notifications.find(x => x.title.includes('imported'));
+            this._ok(await waitFor(findN, 8000), 'içe aktarma bildirimi gelmedi');
+            const n = findN();
+            this._eq([n.title, n.body], ['Sidekick AI: imported from Sidekick',
+                '1 task and 2 notes were copied. Your original Sidekick data was not changed.']);
+            this._scanText('bildirim: içe aktarma', [n.title, n.body]);
+            bind();
+            await this._openMenu();
+            this._ok(labels(this.popup.actor).includes('Legacy task'), 'içe aktarılan görev listede yok');
+            this._click('ska-tab-notes');
+            await waitFor(() => labels(this.popup.actor).includes('Legacy note one'));
+            const L = labels(this.popup.actor);
+            this._ok(L.includes('Legacy note one') && L.includes('Legacy note two'), `içe aktarılan notlar yok: ${L}`);
+            this.ind.menu.close(false);
+            Main.extensionManager.disableExtension(UUID);
+            await sleep(400);
+            const own = JSON.parse(new TextDecoder().decode(GLib.file_get_contents(GLib.build_filenamev([dir, 'data.json']))[1]));
+            this._eq([own.importedLegacy, own.tasks.length, own.notes.length, own.settings.showMail], [true, 1, 2, false], 'kayıtlı veri');
+            this._eq(new TextDecoder().decode(GLib.file_get_contents(legPath)[1]), legBefore, 'özgün dosya değişti');
+            const names = [];
+            const en = Gio.File.new_for_path(legDir).enumerate_children('standard::name', 0, null);
+            for (let i; (i = en.next_file(null));) names.push(i.get_name());
+            this._eq(names, ['data.json'], 'özgün klasörde yeni dosya');
+            GLib.unlink(GLib.build_filenamev([dir, 'data.json']));
+            GLib.unlink(legPath);
         });
 
         await this._step('yalnızca İngilizce: hiçbir görünümde, bildirimde, erişilebilir adda ya da metaveride Türkçe harf yok (kullanıcı verisi hariç)', async () => {

@@ -1,7 +1,7 @@
 // Görev ve not modeli. Saf modül: "şimdi" her zaman parametre olarak gelir.
 // Tarihler yerel saat; görevler 'YYYY-MM-DD' + 'HH:MM' olarak tutulur.
 import {toggleCheckbox} from './markdown.js';
-import {cleanSettings, defaultSettings} from './settings.js';
+import {cleanSettings, defaultSettings, extras} from './settings.js';
 
 export const REMIND_LEAD_MIN = 10;
 export const SNOOZE_MIN = 10;
@@ -45,7 +45,16 @@ export function dayLabel(date, today) {
 }
 
 // ---- veri ------------------------------------------------------------------
-export const emptyData = () => ({version: 1, tasks: [], notes: [], settings: defaultSettings()});
+// Veri dosyası biçim sürümü. Dosyada yoksa 1 sayılır. Yükseltirken MIGRATIONS'a bir adım eklenir:
+// MIGRATIONS[eskiSürüm] = ham => yeniHam (tek adım, sürüm numarasını yükleyici ilerletir).
+export const CURRENT_VERSION = 1;
+export const MIGRATIONS = {};
+
+export const emptyData = () => ({version: CURRENT_VERSION, tasks: [], notes: [], settings: defaultSettings(), importedLegacy: false});
+
+const TASK_KEYS = ['id', 'title', 'date', 'time', 'tag', 'remind', 'done', 'doneAt', 'notifiedFor'];
+const NOTE_KEYS = ['id', 'body', 'updatedAt'];
+const TOP_KEYS = ['version', 'tasks', 'notes', 'settings', 'importedLegacy'];
 
 function cleanTask(t) {
     if (!t || typeof t.id !== 'string' || typeof t.title !== 'string' || !isDateStr(t.date))
@@ -57,27 +66,43 @@ function cleanTask(t) {
         remind: !!t.remind, done: !!t.done,
         doneAt: typeof t.doneAt === 'string' ? t.doneAt : null,
         notifiedFor: typeof t.notifiedFor === 'string' ? t.notifiedFor : '',
+        ...extras(t, TASK_KEYS),
     };
 }
 function cleanNote(n) {
     if (!n || typeof n.id !== 'string' || typeof n.body !== 'string')
         return null;
-    return {id: n.id, body: n.body, updatedAt: typeof n.updatedAt === 'string' ? n.updatedAt : new Date(0).toISOString()};
+    return {
+        id: n.id, body: n.body,
+        updatedAt: typeof n.updatedAt === 'string' ? n.updatedAt : new Date(0).toISOString(),
+        ...extras(n, NOTE_KEYS),
+    };
 }
 
-// Ham JSON'u doğrular. Yapı bozuksa null (çağıran dosyayı bozuk sayar).
-export function sanitize(raw) {
+// Ham JSON'u doğrular: {data, dropped} (dropped = elenen geçersiz kayıt sayısı).
+// Yapı bozuksa null (çağıran dosyayı bozuk sayar).
+export function sanitizeReport(raw, version = CURRENT_VERSION) {
     if (!raw || typeof raw !== 'object' || Array.isArray(raw))
         return null;
     if (!Array.isArray(raw.tasks) || !Array.isArray(raw.notes))
         return null;
+    const tasks = raw.tasks.map(cleanTask).filter(Boolean);
+    const notes = raw.notes.map(cleanNote).filter(Boolean);
     return {
-        version: 1,
-        tasks: raw.tasks.map(cleanTask).filter(Boolean),
-        notes: raw.notes.map(cleanNote).filter(Boolean),
-        settings: cleanSettings(raw.settings),
+        data: {
+            version,
+            tasks,
+            notes,
+            settings: cleanSettings(raw.settings),
+            // Özgün Sidekick verisi bir kez içe aktarıldı mı (liste sonradan boşaltılırsa tekrar alınmaz).
+            importedLegacy: raw.importedLegacy === true,
+            ...extras(raw, TOP_KEYS),
+        },
+        dropped: raw.tasks.length - tasks.length + raw.notes.length - notes.length,
     };
 }
+
+export const sanitize = (raw, version) => sanitizeReport(raw, version)?.data ?? null;
 
 function nextId(list, prefix) {
     let max = 0;

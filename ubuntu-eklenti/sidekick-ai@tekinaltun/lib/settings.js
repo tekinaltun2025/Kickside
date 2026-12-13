@@ -5,6 +5,16 @@ export const MAIL_FILTERS = ['all', 'read', 'unread'];
 
 export const defaultSettings = () => ({theme: 'system', showMail: true, showCal: true, voiceReply: true, mailFilter: 'all'});
 
+// Bu sürümün tanımadığı alanlar (yeni sürümden gelmiş olabilir) kaybolmasın diye aynen taşınır.
+export function extras(raw, known) {
+    const out = {};
+    for (const k of Object.keys(raw)) {
+        if (!known.includes(k))
+            out[k] = raw[k];
+    }
+    return out;
+}
+
 // Eksik ya da bozuk alanlar varsayılana döner; eski veri dosyaları yüklenmeye devam eder.
 export function cleanSettings(raw) {
     const d = defaultSettings();
@@ -17,6 +27,7 @@ export function cleanSettings(raw) {
         showCal: bool(raw.showCal, d.showCal),
         voiceReply: bool(raw.voiceReply, d.voiceReply),
         mailFilter: MAIL_FILTERS.includes(raw.mailFilter) ? raw.mailFilter : d.mailFilter,
+        ...extras(raw, Object.keys(d)),
     };
 }
 

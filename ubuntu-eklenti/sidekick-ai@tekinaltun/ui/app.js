@@ -16,6 +16,7 @@ import {Launcher} from './launcher.js';
 import {Notifier} from './notifier.js';
 import {Popup} from './popup.js';
 
+const APP_NAME = 'Sidekick AI';
 const TICK_SECONDS = 30;
 const FIRST_TICK_SECONDS = 3;
 
@@ -28,10 +29,18 @@ export class App {
         this._store = new Store();
         this._canSave = true;
         this._recovered = false;
+        this._readOnly = null;
+        this._imported = null;
         try {
             const r = this._store.load();
             this._data = r.data;
             this._recovered = r.recovered;
+            // Yeni sürümden gelen ya da yükseltilemeyen dosya: bu oturumda hiçbir şey kaydedilmez.
+            this._readOnly = r.readOnly;
+            if (r.readOnly)
+                this._canSave = false;
+            else
+                this._imported = this._store.importLegacy(this._data, r.existed);
         } catch (e) {
             // Bozuk dosya yedeklenemedi: üzerine yazmamak için bu oturumda kaydetme.
             logError(e, 'Sidekick AI: veri yüklenemedi');
@@ -114,6 +123,20 @@ export class App {
                 this._recovered = false;
                 this._notifier.info('Sidekick AI: data file could not be read',
                     'The old file was kept as data.json.bozuk. The list started empty.');
+            }
+            if (this._readOnly === 'newer') {
+                this._notifier.info(`${APP_NAME}: saved by a newer version`,
+                    `Your tasks and notes are shown, but changes will not be saved until ${APP_NAME} is updated.`);
+            } else if (this._readOnly) {
+                this._notifier.info(`${APP_NAME}: data could not be upgraded`,
+                    'Your tasks and notes are shown, but changes will not be saved. Your data file was not changed.');
+            }
+            this._readOnly = null;
+            if (this._imported) {
+                const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+                this._notifier.info('Sidekick AI: imported from Sidekick',
+                    `${plural(this._imported.tasks, 'task')} and ${plural(this._imported.notes, 'note')} were copied. Your original Sidekick data was not changed.`);
+                this._imported = null;
             }
             this.tick();
             return GLib.SOURCE_REMOVE;
