@@ -1,4 +1,4 @@
-// YALNIZCA SINAMA İÇİN. Görev ve Not eklentisinin gerçek arayüzünü sürer, sonuçları results.json'a yazar.
+// YALNIZCA SINAMA İÇİN. Sidekick AI eklentisinin gerçek arayüzünü sürer, sonuçları results.json'a yazar.
 import Clutter from 'gi://Clutter';
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
@@ -7,7 +7,7 @@ import St from 'gi://St';
 import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
-const UUID = 'gorev-not@tekinaltun';
+const UUID = 'sidekick-ai@tekinaltun';
 const OUT = GLib.getenv('GN_TEST_OUT');
 
 Gio._promisify(Shell.Screenshot.prototype, 'screenshot_area', 'screenshot_area_finish');
@@ -33,7 +33,7 @@ const labels = root => findAll(root, a => a instanceof St.Label).map(l => l.text
 const FAKE_ACCOUNT = {identity: 'fake@gmail.com', path: '/org/gnome/OnlineAccounts/Accounts/account_g', mailDisabled: false,
     calendarDisabled: false, attentionNeeded: false, email: 'fake@gmail.com', imapHost: 'imap.gmail.com', imapUser: 'fake@gmail.com'};
 const TR = /[çğıöşüÇĞİÖŞÜ]/;
-const USER_CLASSES = ['gn-title', 'gn-nitem-t', 'gn-nitem-l', 'gn-from', 'gn-subj', 'gn-ev-title', 'gn-ev-loc', 'gn-acct-id', 'gn-tagtext', 'gn-me'];
+const USER_CLASSES = ['ska-title', 'ska-nitem-t', 'ska-nitem-l', 'ska-from', 'ska-subj', 'ska-ev-title', 'ska-ev-loc', 'ska-acct-id', 'ska-tagtext', 'ska-me'];
 
 export default class Driver extends Extension {
     enable() {
@@ -84,7 +84,7 @@ export default class Driver extends Extension {
     // Görünen metinleri, düğme etiketlerini, ipucu metinlerini ve erişilebilir adları tarar (kullanıcı verisi hariç).
     _scan(view) {
         const walk = a => {
-            if (a.name === 'gn-prev' || USER_CLASSES.some(c => a.has_style_class_name?.(c)))
+            if (a.name === 'ska-prev' || USER_CLASSES.some(c => a.has_style_class_name?.(c)))
                 return;
             const add = (kind, t) => {
                 if (typeof t === 'string' && TR.test(t))
@@ -121,7 +121,7 @@ export default class Driver extends Extension {
     }
 
     _data() {
-        const p = GLib.build_filenamev([GLib.get_user_data_dir(), 'gorev-not', 'data.json']);
+        const p = GLib.build_filenamev([GLib.get_user_data_dir(), 'sidekick-ai', 'data.json']);
         return JSON.parse(new TextDecoder().decode(GLib.file_get_contents(p)[1]));
     }
 
@@ -146,12 +146,12 @@ export default class Driver extends Extension {
     }
 
     _type(text) {
-        const e = this._w('gn-entry');
+        const e = this._w('ska-entry');
         e.set_text(text);
     }
 
     _enter() {
-        this._w('gn-entry').clutter_text.emit('activate');
+        this._w('ska-entry').clutter_text.emit('activate');
     }
 
     _esc() {
@@ -204,7 +204,7 @@ export default class Driver extends Extension {
             await this._openMenu();
             this._ok(this.ind.menu.isOpen, 'menü açılmadı');
             const f = global.stage.get_key_focus();
-            this._ok(f === this._w('gn-entry').clutter_text, `odak kutuda değil: ${f}`);
+            this._ok(f === this._w('ska-entry').clutter_text, `odak kutuda değil: ${f}`);
             this._ok(labels(this.popup.actor).includes('No open tasks. Type in the box and press Enter.'), 'boş durum metni yok');
         });
 
@@ -214,7 +214,7 @@ export default class Driver extends Extension {
             await sleep(150);
             const t = this._data().tasks[0];
             this._eq([t.title, t.time, t.tag, t.remind, t.date, t.done], ['Send the weekly report', '17:30', 'work', true, '2026-12-12', false]);
-            this._eq(this._w('gn-entry').get_text(), '', 'kutu temizlenmedi');
+            this._eq(this._w('ska-entry').get_text(), '', 'kutu temizlenmedi');
             this._eq(this.ind._count.text, '1');
             this._ok(this.ind._count.visible, 'rozet gizli');
         });
@@ -234,7 +234,7 @@ export default class Driver extends Extension {
             this.app.save();
             this.app.refresh();
             // Toplantı notları: bitir
-            this._click(`gn-chk-${tt('Clean up the meeting').id}`);
+            this._click(`ska-chk-${tt('Clean up the meeting').id}`);
             await sleep(500);
             const dd = this._data();
             this._eq(dd.tasks.length, 8);
@@ -247,59 +247,59 @@ export default class Driver extends Extension {
         await this._step('görevi işaretle: biten listesine iner, rozet düşer', async () => {
             const before = Number(this.ind._count.text);
             const t = this.app.data.tasks.find(x => x.title.startsWith('Return the library'));
-            this._click(`gn-chk-${t.id}`);
+            this._click(`ska-chk-${t.id}`);
             await sleep(500);
             const saved = this._data().tasks.find(x => x.id === t.id);
             this._eq([saved.done, typeof saved.doneAt], [true, 'string']);
             this._eq(Number(this.ind._count.text), before - 1, 'rozet');
             this._ok(labels(this.popup.actor).includes('Done 2'), `Done 2 yok: ${labels(this.popup.actor)}`);
-            this._click(this._w('gn-more'));
+            this._click(this._w('ska-more'));
             await sleep(200);
-            this._ok(this._w(`gn-row-${t.id}`), 'biten satır görünmüyor');
-            this._click(`gn-chk-${t.id}`); // geri aç
+            this._ok(this._w(`ska-row-${t.id}`), 'biten satır görünmüyor');
+            this._click(`ska-chk-${t.id}`); // geri aç
             await sleep(500);
             this._eq(this._data().tasks.find(x => x.id === t.id).done, false);
-            this._click(this._w('gn-more'));
+            this._click(this._w('ska-more'));
         });
 
         await this._step('satırı aç: gün, hatırlat, saat alanı', async () => {
             const t = this.app.data.tasks.find(x => x.title.startsWith('Finish the last'));
-            this._click(`gn-row-${t.id}`);
+            this._click(`ska-row-${t.id}`);
             await sleep(150);
-            this._w('gn-exp');
-            this._click('gn-day-tomorrow');
+            this._w('ska-exp');
+            this._click('ska-day-tomorrow');
             await sleep(100);
             this._eq(this._data().tasks.find(x => x.id === t.id).date, '2026-12-13');
-            this._click(`gn-row-${t.id}`); // yeniden render sonrası açık kalmalı
+            this._click(`ska-row-${t.id}`); // yeniden render sonrası açık kalmalı
             await sleep(50);
-            if (!find(this.popup.actor, 'gn-exp')) this._click(`gn-row-${t.id}`);
-            this._click('gn-day-today');
+            if (!find(this.popup.actor, 'ska-exp')) this._click(`ska-row-${t.id}`);
+            this._click('ska-day-today');
             await sleep(100);
             this._eq(this._data().tasks.find(x => x.id === t.id).date, '2026-12-12');
-            this._click('gn-remind');
+            this._click('ska-remind');
             await sleep(100);
             this._eq(this._data().tasks.find(x => x.id === t.id).remind, false);
-            this._click('gn-remind');
+            this._click('ska-remind');
             await sleep(100);
             this._eq(this._data().tasks.find(x => x.id === t.id).remind, true);
-            const tm = this._w('gn-time');
+            const tm = this._w('ska-time');
             tm.set_text('15.45');
             tm.clutter_text.emit('activate');
             await sleep(100);
             this._eq(this._data().tasks.find(x => x.id === t.id).time, '15:45');
-            const tm2 = this._w('gn-time');
+            const tm2 = this._w('ska-time');
             tm2.set_text('abc');
             tm2.clutter_text.emit('activate');
             await sleep(100);
             this._eq(this._data().tasks.find(x => x.id === t.id).time, '15:45', 'geçersiz giriş veriyi bozdu');
-            this._eq(this._w('gn-time').get_text(), '15:45', 'geçersiz giriş geri alınmadı');
+            this._eq(this._w('ska-time').get_text(), '15:45', 'geçersiz giriş geri alınmadı');
             this._eq(this.app.data.tasks.find(x => x.id === t.id).title, t.title);
             this._exp = t.id;
         });
 
         await this._step('ekran görüntüsü: açılmış satır (açık tema)', async () => {
             this._eq(iface.get_string('color-scheme'), 'default');
-            this._ok(this.popup.actor.has_style_class_name('gn-light'), 'gn-light yok');
+            this._ok(this.popup.actor.has_style_class_name('ska-light'), 'ska-light yok');
             await sleep(200);
             await this._shot('1-acik-satir-acik.png');
         });
@@ -307,15 +307,15 @@ export default class Driver extends Extension {
         await this._step('sil ve geri al', async () => {
             const t = this.app.data.tasks.find(x => x.title.startsWith('Finish the last'));
             const idx = this._data().tasks.findIndex(x => x.id === t.id);
-            this._click('gn-task-del');
+            this._click('ska-task-del');
             await sleep(150);
             this._ok(!this._data().tasks.some(x => x.id === t.id), 'silinmedi');
-            this._ok(this._w('gn-snack').visible, 'geri al çubuğu yok');
-            this._click('gn-undo');
+            this._ok(this._w('ska-snack').visible, 'geri al çubuğu yok');
+            this._click('ska-undo');
             await sleep(150);
             const after = this._data().tasks;
             this._eq(after.findIndex(x => x.id === t.id), idx, 'yerine dönmedi');
-            this._ok(!this._w('gn-snack').visible, 'çubuk kapanmadı');
+            this._ok(!this._w('ska-snack').visible, 'çubuk kapanmadı');
         });
 
         await this._step('ekran görüntüsü: görev listesi (açık tema)', async () => {
@@ -323,11 +323,11 @@ export default class Driver extends Extension {
         });
 
         await this._step('arama: başlık, #etiket, eşleşme yok', async () => {
-            this._click('gn-mode');
+            this._click('ska-mode');
             await sleep(100);
             this._type('work');
             await sleep(100);
-            const titles = () => findAll(this._w('gn-list'), a => a.name?.startsWith('gn-row-')).length;
+            const titles = () => findAll(this._w('ska-list'), a => a.name?.startsWith('ska-row-')).length;
             this._eq(titles(), 3, 'work araması'); // slaytlar, rapor, prova (toplantı notları bitti, listede yok)
             this._type('#work');
             await sleep(100);
@@ -344,7 +344,7 @@ export default class Driver extends Extension {
             this._esc();
             await sleep(300);
             this._ok(this.ind.menu.isOpen, 'ilk Esc menüyü kapattı (arama modundan çıkmalıydı)');
-            this._eq(this._w('gn-entry').hint_text, 'Add a task: Report 16:00 #work', 'ekleme moduna dönmedi');
+            this._eq(this._w('ska-entry').hint_text, 'Add a task: Report 16:00 #work', 'ekleme moduna dönmedi');
             this._esc();
             await sleep(400);
             this._ok(!this.ind.menu.isOpen, 'ikinci Esc menüyü kapatmadı');
@@ -352,7 +352,7 @@ export default class Driver extends Extension {
         });
 
         await this._step('not ekle, aç, düzenle, onay kutusu çevir', async () => {
-            this._click('gn-tab-notes');
+            this._click('ska-tab-notes');
             await sleep(100);
             this._type('Grocery list');
             this._enter();
@@ -360,18 +360,18 @@ export default class Driver extends Extension {
             let notes = this._data().notes;
             this._eq(notes.length, 1);
             this._eq(notes[0].body, '# Grocery list');
-            this._click(`gn-note-${notes[0].id}`);
+            this._click(`ska-note-${notes[0].id}`);
             await sleep(100);
-            this._click('gn-note-edit');
+            this._click('ska-note-edit');
             await sleep(100);
-            const src = this._w('gn-note-src');
+            const src = this._w('ska-note-src');
             src.set_text('# Grocery list\n\nLength **12 minutes** and `code` <b> & sign.\n\n## Shopping\n- [ ] Milk\n- [ ] Eggs\n- [x] Coffee\n- Plain item');
             await sleep(100);
             notes = this._data().notes;
             this._ok(notes[0].body.includes('- [ ] Eggs'), 'düzenleme kaydedilmedi');
-            this._click('gn-note-edit'); // önizleme
+            this._click('ska-note-edit'); // önizleme
             await sleep(150);
-            this._click('gn-ck-1');
+            this._click('ska-ck-1');
             await sleep(150);
             this._ok(this._data().notes[0].body.includes('- [x] Eggs'), 'onay kutusu çevrilmedi');
             this._ok(this._data().notes[0].body.includes('- [ ] Milk'), 'yanlış kutu çevrildi');
@@ -384,36 +384,36 @@ export default class Driver extends Extension {
 
         await this._step('not sil ve geri al', async () => {
             const id = this._data().notes[0].id;
-            this._click('gn-note-del');
+            this._click('ska-note-del');
             await sleep(150);
             this._eq(this._data().notes.length, 0);
-            this._ok(this._w('gn-snack').visible, 'geri al çubuğu yok');
-            this._click('gn-undo');
+            this._ok(this._w('ska-snack').visible, 'geri al çubuğu yok');
+            this._click('ska-undo');
             await sleep(150);
             this._eq(this._data().notes.map(n => n.id), [id]);
         });
 
         await this._step('Esc: not görünümü -> liste (menü açık kalır)', async () => {
             const id = this._data().notes[0].id;
-            this._click(`gn-note-${id}`);
+            this._click(`ska-note-${id}`);
             await sleep(150);
-            this._ok(find(this.popup.actor, 'gn-prev'), 'önizleme yok');
+            this._ok(find(this.popup.actor, 'ska-prev'), 'önizleme yok');
             this._esc();
             await sleep(300);
             this._ok(this.ind.menu.isOpen, 'Esc menüyü kapattı');
-            this._ok(!find(this.popup.actor, 'gn-prev'), 'listeye dönmedi');
+            this._ok(!find(this.popup.actor, 'ska-prev'), 'listeye dönmedi');
         });
 
         await this._step('not arama', async () => {
-            this._click('gn-mode');
+            this._click('ska-mode');
             this._type('eggs');
             await sleep(100);
-            this._eq(findAll(this._w('gn-list'), a => a.name?.startsWith('gn-note-')).length, 1);
+            this._eq(findAll(this._w('ska-list'), a => a.name?.startsWith('ska-note-')).length, 1);
             this._type('missing');
             await sleep(100);
             this._ok(labels(this.popup.actor).includes('No matching notes. Try another word.'));
-            this._click('gn-mode');
-            this._click('gn-tab-tasks');
+            this._click('ska-mode');
+            this._click('ska-tab-tasks');
             await sleep(100);
         });
 
@@ -428,7 +428,7 @@ export default class Driver extends Extension {
             const due = this.app.tick();
             this._eq(due.map(x => x.id), [t.id], 'tik hatırlatmayı bulmadı');
             await sleep(300);
-            const src = Main.messageTray.getSources().find(s => s.title === 'Sidekick');
+            const src = Main.messageTray.getSources().find(s => s.title === 'Sidekick AI');
             this._ok(src, 'bildirim kaynağı yok');
             this._eq(src.notifications.length, 1);
             const n = src.notifications[0];
@@ -458,7 +458,7 @@ export default class Driver extends Extension {
         });
 
         await this._step('"Done" eylemi görevi tamamlar', async () => {
-            const src = Main.messageTray.getSources().find(s => s.title === 'Sidekick');
+            const src = Main.messageTray.getSources().find(s => s.title === 'Sidekick AI');
             const n = src.notifications[src.notifications.length - 1];
             const act = n.actions.find(a => a.label === 'Done');
             this._ok(act, 'Done eylemi yok');
@@ -470,27 +470,27 @@ export default class Driver extends Extension {
         await this._step('koyu tema: renk şeması canlı izlenir', async () => {
             iface.set_string('color-scheme', 'prefer-dark');
             await sleep(500);
-            this._ok(this.popup.actor.has_style_class_name('gn-dark'), 'gn-dark yok');
-            this._ok(!this.popup.actor.has_style_class_name('gn-light'), 'gn-light kaldı');
-            this._ok(this.ind.menu.actor.has_style_class_name('gn-dark'), 'ok başlığı koyu değil');
+            this._ok(this.popup.actor.has_style_class_name('ska-dark'), 'ska-dark yok');
+            this._ok(!this.popup.actor.has_style_class_name('ska-light'), 'ska-light kaldı');
+            this._ok(this.ind.menu.actor.has_style_class_name('ska-dark'), 'ok başlığı koyu değil');
             await this._openMenu();
             this.popup.onOpen();
             await sleep(300);
             await this._shot('4-liste-koyu.png');
             const t = this.app.data.tasks.find(x => x.title.startsWith('Finish the last'));
-            this._click(`gn-row-${t.id}`);
+            this._click(`ska-row-${t.id}`);
             await sleep(200);
             await this._shot('5-acik-satir-koyu.png');
-            this._click(`gn-row-${t.id}`);
-            this._click('gn-tab-notes');
+            this._click(`ska-row-${t.id}`);
+            this._click('ska-tab-notes');
             await sleep(100);
-            this._click(`gn-note-${this.app.data.notes[0].id}`);
+            this._click(`ska-note-${this.app.data.notes[0].id}`);
             await sleep(200);
             await this._shot('6-not-koyu.png');
             this.popup.onOpen();
             iface.set_string('color-scheme', 'default');
             await sleep(500);
-            this._ok(this.popup.actor.has_style_class_name('gn-light'), 'açık temaya dönmedi');
+            this._ok(this.popup.actor.has_style_class_name('ska-light'), 'açık temaya dönmedi');
         });
 
         await this._step('kapat: menü kapanır, kayıt kalır', async () => {
@@ -516,7 +516,7 @@ export default class Driver extends Extension {
         const closed = () => this._ok(!this.ind.menu.isOpen, 'menü kapanmadı');
         const settings = () => this.app.data.settings;
         const iso = (d, h, m) => new Date(2026, 11, d, h, m).toISOString();
-        const tabOn = name => this._w(`gn-tab-${name}`).has_style_class_name('gn-tab-on');
+        const tabOn = name => this._w(`ska-tab-${name}`).has_style_class_name('ska-tab-on');
         const reopen = async () => {
             this.ind.menu.close(false);
             await sleep(250);
@@ -564,23 +564,23 @@ export default class Driver extends Extension {
             const root = this.popup.actor;
             const re = root.get_transformed_extents();
             this._eq(Math.round(re.size.width), 356, 'pencere genişliği');
-            const head = this._w('gn-head');
+            const head = this._w('ska-head');
             const he = head.get_transformed_extents();
             let right = 0;
             for (const n of ['tasks', 'notes', 'mail', 'cal', 'asst']) {
-                const t = this._w(`gn-tab-${n}`);
+                const t = this._w(`ska-tab-${n}`);
                 const e = t.get_transformed_extents();
                 const [, nat] = t.get_preferred_width(-1);
                 this._ok(e.size.width + 0.5 >= nat, `${n} sekmesi kırpıldı: ${e.size.width} < ${nat}`);
                 this._ok(e.origin.x >= he.origin.x - 0.5 && e.origin.x + e.size.width <= he.origin.x + he.size.width + 0.5, `${n} başlıktan taştı`);
                 right = Math.max(right, e.origin.x + e.size.width);
             }
-            const g = this._w('gn-settings-btn').get_transformed_extents();
+            const g = this._w('ska-settings-btn').get_transformed_extents();
             this._ok(g.origin.x >= right - 0.5, 'ayar düğmesi sekmelerle çakışıyor');
             this._ok(g.origin.x + g.size.width <= re.origin.x + re.size.width + 0.5, 'ayar düğmesi taştı');
-            this._ok(!find(this.popup.actor, 'gn-count-notes'), 'Notlar sayacı var');
-            this._ok(find(this.popup.actor, 'gn-count-tasks'), 'Görevler sayacı yok');
-            this._ok(!find(this.popup.actor, 'gn-count-mail'), 'hesapsız Mail sayacı var');
+            this._ok(!find(this.popup.actor, 'ska-count-notes'), 'Notlar sayacı var');
+            this._ok(find(this.popup.actor, 'ska-count-tasks'), 'Görevler sayacı yok');
+            this._ok(!find(this.popup.actor, 'ska-count-mail'), 'hesapsız Mail sayacı var');
             // en kötü durum: en geniş iki haneli sayılar (99 / 99) (kırpılma sınaması)
             const mail = mkMail();
             origMail = this.app.providers.mail;
@@ -591,12 +591,12 @@ export default class Driver extends Extension {
             this.app.refresh();
             await sleep(200);
             const clipped = ['tasks', 'mail', 'asst'].filter(n => {
-                const t = this._w(`gn-tab-${n}`);
+                const t = this._w(`ska-tab-${n}`);
                 const [, nat] = t.get_preferred_width(-1);
                 return t.get_transformed_extents().size.width + 0.5 < nat;
             });
-            const lastTab = this._w('gn-tab-asst').get_transformed_extents();
-            const gear = this._w('gn-settings-btn').get_transformed_extents();
+            const lastTab = this._w('ska-tab-asst').get_transformed_extents();
+            const gear = this._w('ska-settings-btn').get_transformed_extents();
             const fits = lastTab.origin.x + lastTab.size.width <= gear.origin.x + 0.5;
             await this._shot('genis-sayilar-acik.png');
             this.app.data.tasks.length = savedTasks;
@@ -607,87 +607,87 @@ export default class Driver extends Extension {
         });
 
         await this._step('giriş satırı yalnızca Görevler ve Notlar sekmesinde', async () => {
-            const vis = () => this._w('gn-addrow').visible;
+            const vis = () => this._w('ska-addrow').visible;
             this._ok(vis(), 'Görevlerde gizli');
             for (const t of ['mail', 'cal', 'asst']) {
-                this._click(`gn-tab-${t}`);
+                this._click(`ska-tab-${t}`);
                 await sleep(100);
                 this._ok(!vis(), `${t} sekmesinde giriş satırı görünür`);
             }
-            this._click('gn-tab-notes');
+            this._click('ska-tab-notes');
             await sleep(100);
             this._ok(vis(), 'Notlarda gizli');
-            this._click('gn-tab-tasks');
+            this._click('ska-tab-tasks');
             await sleep(100);
         });
 
         await this._step('Mail ve Takvim: hesap yok durumu, "Ayarları aç" ayarlara götürür', async () => {
-            this._click('gn-tab-mail');
+            this._click('ska-tab-mail');
             await sleep(100);
             this._eq(this.app.accounts.account, null, 'yalıtılmış oturumda hesap olmamalı');
             this._ok(labels(this.popup.actor).includes('No Google account connected. Your mail will show here once connected.'), `mail metni: ${labels(this.popup.actor)}`);
             this._ok(tabOn('mail'), 'Mail sekmesi seçili değil');
             await both('mail-hesapsiz');
-            this._click('gn-tab-cal');
+            this._click('ska-tab-cal');
             await sleep(100);
             this._ok(labels(this.popup.actor).includes('No Google account connected. Your calendar will show here once connected.'), 'takvim metni');
-            this._eq(this._w('gn-open-settings').label, 'Open settings');
-            this._click('gn-open-settings');
+            this._eq(this._w('ska-open-settings').label, 'Open settings');
+            this._click('ska-open-settings');
             await sleep(150);
-            this._ok(find(this.popup.actor, 'gn-settings'), 'ayarlar açılmadı');
-            this._eq(labels(this._w('gn-head')), ['Settings'], 'başlık');
-            this._ok(!this._w('gn-addrow').visible, 'ayarlarda giriş satırı görünür');
+            this._ok(find(this.popup.actor, 'ska-settings'), 'ayarlar açılmadı');
+            this._eq(labels(this._w('ska-head')), ['Settings'], 'başlık');
+            this._ok(!this._w('ska-addrow').visible, 'ayarlarda giriş satırı görünür');
         });
 
         await this._step('Ayarlar (hesap yok): bağla düğmesi, not metni, anahtar yok; bağla -> başlatıcı ve kapanış', async () => {
-            const L = labels(this._w('gn-settings'));
+            const L = labels(this._w('ska-settings'));
             this._ok(L.includes('Theme') && L.includes('Google account'), `başlıklar: ${L}`);
             this._ok(L.includes("Sign-in happens in Ubuntu's Online Accounts. Your password is never stored in this extension."), 'not metni');
-            this._ok(!find(this.popup.actor, 'gn-sw-mail') && !find(this.popup.actor, 'gn-gmanage'), 'hesapsız anahtar/yönet görünüyor');
+            this._ok(!find(this.popup.actor, 'ska-sw-mail') && !find(this.popup.actor, 'ska-gmanage'), 'hesapsız anahtar/yönet görünüyor');
             await both('ayarlar-hesapsiz');
-            this._eq(this._w('gn-gconnect').label, 'Connect Google account');
+            this._eq(this._w('ska-gconnect').label, 'Connect Google account');
             rec.length = 0;
-            this._click('gn-gconnect');
+            this._click('ska-gconnect');
             await sleep(300);
             this._eq(rec, ['accounts'], 'başlatıcı çağrısı');
             closed();
             await this._openMenu();
-            this._ok(!find(this.popup.actor, 'gn-settings'), 'açılışta ayarlar görünümü sıfırlanmadı');
+            this._ok(!find(this.popup.actor, 'ska-settings'), 'açılışta ayarlar görünümü sıfırlanmadı');
             this._ok(tabOn('cal'), 'son sekme korunmadı');
         });
 
         await this._step('Tema: Açık/Koyu zorlar, Sistem izler, anında uygulanır ve dosyaya yazılır', async () => {
-            this._click('gn-settings-btn');
+            this._click('ska-settings-btn');
             await sleep(100);
             iface.set_string('color-scheme', 'prefer-dark');
             await sleep(300);
-            this._ok(this.popup.actor.has_style_class_name('gn-dark'), 'sistem koyu iken Sistem seçeneği koyu olmalı');
-            this._click('gn-theme-light');
+            this._ok(this.popup.actor.has_style_class_name('ska-dark'), 'sistem koyu iken Sistem seçeneği koyu olmalı');
+            this._click('ska-theme-light');
             await sleep(200);
-            this._ok(this.popup.actor.has_style_class_name('gn-light') && !this.popup.actor.has_style_class_name('gn-dark'), 'Açık uygulanmadı');
-            this._ok(this.ind.menu.actor.has_style_class_name('gn-light'), 'ok başlığı açık değil');
+            this._ok(this.popup.actor.has_style_class_name('ska-light') && !this.popup.actor.has_style_class_name('ska-dark'), 'Açık uygulanmadı');
+            this._ok(this.ind.menu.actor.has_style_class_name('ska-light'), 'ok başlığı açık değil');
             this._eq(this._data().settings.theme, 'light');
-            this._ok(this._w('gn-theme-light').checked && !this._w('gn-theme-system').checked, 'seçili düğme');
+            this._ok(this._w('ska-theme-light').checked && !this._w('ska-theme-system').checked, 'seçili düğme');
             iface.set_string('color-scheme', 'default');
             await sleep(300);
-            this._ok(this.popup.actor.has_style_class_name('gn-light'), 'açık zorlama sistem değişince bozuldu');
-            this._click('gn-theme-dark');
+            this._ok(this.popup.actor.has_style_class_name('ska-light'), 'açık zorlama sistem değişince bozuldu');
+            this._click('ska-theme-dark');
             await sleep(200);
-            this._ok(this.popup.actor.has_style_class_name('gn-dark'), 'Koyu uygulanmadı');
+            this._ok(this.popup.actor.has_style_class_name('ska-dark'), 'Koyu uygulanmadı');
             this._eq(this._data().settings.theme, 'dark');
-            this._click('gn-theme-system');
+            this._click('ska-theme-system');
             await sleep(200);
-            this._ok(this.popup.actor.has_style_class_name('gn-light'), 'Sistem (açık) uygulanmadı');
+            this._ok(this.popup.actor.has_style_class_name('ska-light'), 'Sistem (açık) uygulanmadı');
             this._eq(this._data().settings.theme, 'system');
             iface.set_string('color-scheme', 'prefer-dark');
             await sleep(300);
-            this._ok(this.popup.actor.has_style_class_name('gn-dark'), 'Sistem koyuyu izlemedi');
+            this._ok(this.popup.actor.has_style_class_name('ska-dark'), 'Sistem koyuyu izlemedi');
             iface.set_string('color-scheme', 'default');
             await sleep(300);
         });
 
         await this._step('Tema seçimi devre dışı/etkin döngüsünden sonra korunur', async () => {
-            this._click('gn-theme-dark');
+            this._click('ska-theme-dark');
             await sleep(150);
             Main.extensionManager.disableExtension(UUID);
             await sleep(500);
@@ -695,7 +695,7 @@ export default class Driver extends Extension {
             await sleep(900);
             bind();
             this._eq(this.app.data.settings.theme, 'dark', 'yüklenen ayar');
-            this._ok(this.popup.actor.has_style_class_name('gn-dark'), 'yeniden etkinleşince koyu değil');
+            this._ok(this.popup.actor.has_style_class_name('ska-dark'), 'yeniden etkinleşince koyu değil');
             this._eq(this.app.session.messages.length, 1, 'yeni etkinleşmede sohbet boş başlamalı');
             this.app.data.settings.theme = 'system';
             this.app.save();
@@ -705,20 +705,20 @@ export default class Driver extends Extension {
 
         await this._step('sahte Google hesabı: hesap satırı, iki anahtar, "Hesabı yönet" başlatıcıyı çağırır', async () => {
             this.app.accounts._set({...FAKE_ACCOUNT, identity: 'first.last@gmail.com'});
-            this._click('gn-settings-btn');
+            this._click('ska-settings-btn');
             await sleep(200);
-            const L = labels(this._w('gn-acct'));
+            const L = labels(this._w('ska-acct'));
             this._eq(L, ['F', 'first.last@gmail.com', 'Connected']);
-            this._eq(this._w('gn-sw-mail').checked, true);
-            this._eq(this._w('gn-sw-cal').checked, true);
-            this._ok(labels(this._w('gn-settings')).includes('Show Mail tab'), 'anahtar etiketi');
-            this._ok(labels(this._w('gn-settings')).includes('Show Calendar tab'));
-            this._ok(!find(this.popup.actor, 'gn-gconnect'), 'bağla düğmesi kalmış');
-            this._ok(!labels(this._w('gn-settings')).some(t => t.includes('Bağlantıyı kes')), '"Bağlantıyı kes" olmamalı');
+            this._eq(this._w('ska-sw-mail').checked, true);
+            this._eq(this._w('ska-sw-cal').checked, true);
+            this._ok(labels(this._w('ska-settings')).includes('Show Mail tab'), 'anahtar etiketi');
+            this._ok(labels(this._w('ska-settings')).includes('Show Calendar tab'));
+            this._ok(!find(this.popup.actor, 'ska-gconnect'), 'bağla düğmesi kalmış');
+            this._ok(!labels(this._w('ska-settings')).some(t => t.includes('Bağlantıyı kes')), '"Bağlantıyı kes" olmamalı');
             await both('ayarlar-hesapli');
-            this._eq(this._w('gn-gmanage').label, 'Manage account');
+            this._eq(this._w('ska-gmanage').label, 'Manage account');
             rec.length = 0;
-            this._click('gn-gmanage');
+            this._click('ska-gmanage');
             await sleep(300);
             this._eq(rec, ['accounts']);
             closed();
@@ -726,44 +726,44 @@ export default class Driver extends Extension {
         });
 
         await this._step('hesap var, belirteç alınamıyor (gerçek sağlayıcılar, sahte GOA): hata iletisi + Try again', async () => {
-            this._click('gn-tab-mail');
+            this._click('ska-tab-mail');
             await sleep(700);
-            this._eq(labels(this._w('gn-error')), ['Could not sign in to Google. Try again.'], `mail: ${labels(this.popup.actor)}`);
-            this._eq(this._w('gn-retry').label, 'Try again');
-            this._click('gn-tab-cal');
+            this._eq(labels(this._w('ska-error')), ['Could not sign in to Google. Try again.'], `mail: ${labels(this.popup.actor)}`);
+            this._eq(this._w('ska-retry').label, 'Try again');
+            this._click('ska-tab-cal');
             await sleep(100);
-            this._eq(labels(this._w('gn-error')), ['Could not sign in to Google. Try again.'], 'takvim');
+            this._eq(labels(this._w('ska-error')), ['Could not sign in to Google. Try again.'], 'takvim');
         });
 
         await this._step('anahtarla Mail kapatılır: sekme kaybolur, etkin sekme Görevler\'e düşer, ayar kalıcı', async () => {
-            this._click('gn-tab-mail');
+            this._click('ska-tab-mail');
             await sleep(100);
-            this._click('gn-settings-btn');
+            this._click('ska-settings-btn');
             await sleep(100);
-            this._click('gn-sw-mail');
+            this._click('ska-sw-mail');
             await sleep(150);
             this._eq(this._data().settings.showMail, false);
-            this._ok(!this._w('gn-sw-mail').checked, 'anahtar kapanmadı');
-            this._click('gn-back');
+            this._ok(!this._w('ska-sw-mail').checked, 'anahtar kapanmadı');
+            this._click('ska-back');
             await sleep(150);
-            this._ok(!find(this.popup.actor, 'gn-tab-mail'), 'Mail sekmesi kaldı');
-            this._ok(find(this.popup.actor, 'gn-tab-cal'), 'Takvim sekmesi de kayboldu');
+            this._ok(!find(this.popup.actor, 'ska-tab-mail'), 'Mail sekmesi kaldı');
+            this._ok(find(this.popup.actor, 'ska-tab-cal'), 'Takvim sekmesi de kayboldu');
             this._ok(tabOn('tasks'), 'Görevler\'e düşmedi');
-            this._click('gn-settings-btn');
+            this._click('ska-settings-btn');
             await sleep(100);
-            this._click('gn-sw-cal');
+            this._click('ska-sw-cal');
             await sleep(100);
             this._esc();
             await sleep(250);
-            this._ok(!find(this.popup.actor, 'gn-tab-cal'), 'Takvim sekmesi kaldı');
-            this._eq(['tasks', 'notes', 'asst'].every(n => find(this.popup.actor, `gn-tab-${n}`)), true);
-            this._click('gn-settings-btn');
+            this._ok(!find(this.popup.actor, 'ska-tab-cal'), 'Takvim sekmesi kaldı');
+            this._eq(['tasks', 'notes', 'asst'].every(n => find(this.popup.actor, `ska-tab-${n}`)), true);
+            this._click('ska-settings-btn');
             await sleep(100);
-            this._click('gn-sw-mail');
-            this._click('gn-sw-cal');
+            this._click('ska-sw-mail');
+            this._click('ska-sw-cal');
             await sleep(100);
             this._eq([this._data().settings.showMail, this._data().settings.showCal], [true, true]);
-            this._click('gn-back');
+            this._click('ska-back');
             await sleep(100);
         });
 
@@ -772,48 +772,48 @@ export default class Driver extends Extension {
             this.app.providers.mail = mail;
             this.app.refresh();
             await sleep(150);
-            this._eq(this._w('gn-count-mail').text, '2', 'okunmamış sayısı');
-            this._click('gn-tab-mail');
+            this._eq(this._w('ska-count-mail').text, '2', 'okunmamış sayısı');
+            this._click('ska-tab-mail');
             await sleep(150);
             const L = labels(this.popup.actor);
             this._ok(!L.some(t => t.startsWith('Inbox') || t.startsWith('Gelen kutusu')), `eski alt başlık duruyor: ${L}`);
             for (const t of ['11:12', '09:40', 'Yesterday', 'Dec 10', 'Ayşe Kaya', "Final numbers for Monday's presentation", 'Zeynep Arslan'])
                 this._ok(L.includes(t), `yok: ${t}`);
             this._eq(L.filter(t => t === 'Yesterday').length, 2);
-            this._ok(this._w('gn-mail-0').has_style_class_name('gn-unread') && !this._w('gn-mail-2').has_style_class_name('gn-unread'), 'okunmamış işareti');
-            this._ok(!this._w('gn-addrow').visible);
+            this._ok(this._w('ska-mail-0').has_style_class_name('ska-unread') && !this._w('ska-mail-2').has_style_class_name('ska-unread'), 'okunmamış işareti');
+            this._ok(!this._w('ska-addrow').visible);
             await both('mail-hepsi');
-            this._click('gn-refresh');
+            this._click('ska-refresh');
             this._eq(mail.refreshed, 1, 'yenile sağlayıcıya gitmedi');
         });
 
-        const mailRows = () => findAll(this._w('gn-list'), a => a.name?.startsWith('gn-mail-')).length;
-        const segLabels = () => labels(this._w('gn-mf'));
+        const mailRows = () => findAll(this._w('ska-list'), a => a.name?.startsWith('ska-mail-')).length;
+        const segLabels = () => labels(this._w('ska-mf'));
         await this._step('Mail süzgeci: All/Read/Unread aynı satırda yenile düğmesiyle; sayı "Unread" içinde; her süzgeç doğru satırları gösterir', async () => {
-            const mf = this._w('gn-mf');
+            const mf = this._w('ska-mf');
             this._eq(segLabels(), ['All', 'Read', 'Unread', '2'], 'süzgeç etiketleri ve sayı');
-            this._eq(this._w('gn-mf-count').text, '2');
-            this._ok(this._w('gn-mf-all').checked && !this._w('gn-mf-read').checked && !this._w('gn-mf-unread').checked, 'varsayılan All');
+            this._eq(this._w('ska-mf-count').text, '2');
+            this._ok(this._w('ska-mf-all').checked && !this._w('ska-mf-read').checked && !this._w('ska-mf-unread').checked, 'varsayılan All');
             // yenile düğmesi aynı satırda, kümenin sağında
-            const re = this._w('gn-refresh').get_transformed_extents();
+            const re = this._w('ska-refresh').get_transformed_extents();
             const me = mf.get_transformed_extents();
-            const se = this._w('gn-mf-unread').get_transformed_extents();
+            const se = this._w('ska-mf-unread').get_transformed_extents();
             this._ok(re.origin.y >= me.origin.y - 1 && re.origin.y + re.size.height <= me.origin.y + me.size.height + 1, 'yenile satır dışında');
             this._ok(re.origin.x >= se.origin.x + se.size.width - 0.5, 'yenile Unread düğmesinin sağında değil');
-            this._ok(!find(this.popup.actor, 'gn-sub'), 'eski alt başlık satırı duruyor');
+            this._ok(!find(this.popup.actor, 'ska-sub'), 'eski alt başlık satırı duruyor');
             this._eq(mailRows(), 5, 'All');
-            this._click('gn-mf-unread');
+            this._click('ska-mf-unread');
             await sleep(150);
             this._eq(mailRows(), 2, 'Unread');
-            this._ok(this._w('gn-mf-unread').checked && !this._w('gn-mf-all').checked);
+            this._ok(this._w('ska-mf-unread').checked && !this._w('ska-mf-all').checked);
             this._eq(this._data().settings.mailFilter, 'unread', 'süzgeç dosyaya yazılmadı');
             await both('mail-okunmamis');
-            this._click('gn-mf-read');
+            this._click('ska-mf-read');
             await sleep(150);
             this._eq(mailRows(), 3, 'Read');
             this._eq(this._data().settings.mailFilter, 'read');
             await both('mail-okunmus');
-            this._click('gn-mf-all');
+            this._click('ska-mf-all');
             await sleep(150);
             this._eq(mailRows(), 5);
             this._eq(this._data().settings.mailFilter, 'all');
@@ -824,35 +824,35 @@ export default class Driver extends Extension {
             const base = mail.items.slice();
             mail.items = base.map(m => ({...m, unread: true}));
             mail.onChange();
-            this._click('gn-mf-read');
+            this._click('ska-mf-read');
             await sleep(120);
-            this._eq(labels(this._w('gn-list')).includes('No read mail.'), true, 'No read mail.');
+            this._eq(labels(this._w('ska-list')).includes('No read mail.'), true, 'No read mail.');
             this._eq(mailRows(), 0);
-            this._eq(this._w('gn-mf-count').text, '5');
+            this._eq(this._w('ska-mf-count').text, '5');
             mail.items = base.map(m => ({...m, unread: false}));
             mail.onChange();
-            this._click('gn-mf-unread');
+            this._click('ska-mf-unread');
             await sleep(120);
-            this._ok(labels(this._w('gn-list')).includes('No unread mail.'), 'No unread mail.');
-            this._ok(!find(this.popup.actor, 'gn-mf-count'), 'sayı 0 iken görünür');
-            this._ok(!find(this.popup.actor, 'gn-count-mail'), 'sekme rozeti 0 iken görünür');
+            this._ok(labels(this._w('ska-list')).includes('No unread mail.'), 'No unread mail.');
+            this._ok(!find(this.popup.actor, 'ska-mf-count'), 'sayı 0 iken görünür');
+            this._ok(!find(this.popup.actor, 'ska-count-mail'), 'sekme rozeti 0 iken görünür');
             await both('mail-bos-okunmamis');
             // 30 ileti: son 3 (en eski) okunmamış; üstte 27 okunmuş. All = ilk 25, Unread = 3 eski
             mail.items = Array.from({length: 30}, (_, i) => ({from: `Sender ${i}`, subject: `Subject ${i}`, date: iso(12, 8, 0), link: `https://mail.example/s${i}`, unread: i >= 27}));
             mail.unread = 137;
             mail.onChange();
-            this._click('gn-mf-all');
+            this._click('ska-mf-all');
             await sleep(120);
             this._eq(mailRows(), 25, 'All 25 ile sınırlı');
-            this._click('gn-mf-unread');
+            this._click('ska-mf-unread');
             await sleep(120);
             this._eq(mailRows(), 3, 'Unread eski okunmamışları da gösterir');
-            this._eq(this._w('gn-mf-count').text, '137', 'toplam okunmamış sayısı');
-            this._eq(this._w('gn-count-mail').text, '99+', 'sekme rozeti');
-            this._click('gn-mf-read');
+            this._eq(this._w('ska-mf-count').text, '137', 'toplam okunmamış sayısı');
+            this._eq(this._w('ska-count-mail').text, '99+', 'sekme rozeti');
+            this._click('ska-mf-read');
             await sleep(120);
             this._eq(mailRows(), 27);
-            this._click('gn-mf-all');
+            this._click('ska-mf-all');
             mail.items = base;
             delete mail.unread;
             mail.onChange();
@@ -860,7 +860,7 @@ export default class Driver extends Extension {
         });
 
         await this._step('Mail süzgeci kalıcı: devre dışı/etkin döngüsünden sonra da seçili kalır', async () => {
-            this._click('gn-mf-read');
+            this._click('ska-mf-read');
             await sleep(150);
             Main.extensionManager.disableExtension(UUID);
             await sleep(500);
@@ -871,18 +871,18 @@ export default class Driver extends Extension {
             this.app.providers.mail = mkMail();
             this.app.refresh();
             await this._openMenu();
-            this._click('gn-tab-mail');
+            this._click('ska-tab-mail');
             await sleep(200);
-            this._ok(this._w('gn-mf-read').checked && !this._w('gn-mf-all').checked, 'okunmuş seçili değil');
+            this._ok(this._w('ska-mf-read').checked && !this._w('ska-mf-all').checked, 'okunmuş seçili değil');
             this._eq(mailRows(), 3);
-            this._click('gn-mf-all');
+            this._click('ska-mf-all');
             await sleep(100);
         });
 
         await this._step('Mail satırına basınca bağlantı açılır ve pencere kapanır (yerelde "okundu" yok)', async () => {
             rec.length = 0;
             const p = this.app.providers.mail;
-            this._click('gn-mail-1');
+            this._click('ska-mail-1');
             await sleep(300);
             this._eq(rec, ['url:https://mail.example/2']);
             closed();
@@ -895,7 +895,7 @@ export default class Driver extends Extension {
             const cal = mkCal();
             this.app.providers.cal = cal;
             this.app.refresh();
-            this._click('gn-tab-cal');
+            this._click('ska-tab-cal');
             await sleep(150);
             const L = labels(this.popup.actor);
             this._ok(L.includes('Google Calendar'), 'alt başlık');
@@ -903,54 +903,54 @@ export default class Driver extends Extension {
             this._eq(groups, ['Today', 'Tomorrow', 'Monday, Dec 14']);
             for (const t of ['09:30 – 10:00', '13:00 – 13:30', 'All day', 'Meeting room 2', 'Main hall', 'Quarterly presentation', '11:40'])
                 this._ok(L.includes(t), `yok: ${t}`);
-            const now = this._w('gn-now');
-            const todayRows = findAll(this._w('gn-list'), a => a.has_style_class_name?.('gn-ev'));
+            const now = this._w('ska-now');
+            const todayRows = findAll(this._w('ska-list'), a => a.has_style_class_name?.('ska-ev'));
             this._eq(todayRows.length, 6);
             // çizgi 09:30 ile 13:00 etkinliği arasında
             const ys = a => a.get_transformed_extents().origin.y;
             this._ok(ys(todayRows[0]) < ys(now) && ys(now) < ys(todayRows[1]), 'çizgi yanlış yerde');
-            this._eq(todayRows.map(r => r.has_style_class_name('gn-ev-past')), [true, false, false, false, false, false], 'geçmiş soluk');
+            this._eq(todayRows.map(r => r.has_style_class_name('ska-ev-past')), [true, false, false, false, false, false], 'geçmiş soluk');
             await both('takvim-hazir');
             // zaman ilerleyince çizgi ve soluklaşma güncellenir
             NOW = new Date(2026, 11, 12, 13, 45);
             this.app.tick();
             await sleep(200);
-            const rows2 = findAll(this._w('gn-list'), a => a.has_style_class_name?.('gn-ev'));
-            this._eq(rows2.map(r => r.has_style_class_name('gn-ev-past')), [true, true, false, false, false, false], 'tikten sonra soluk');
-            this._ok(ys(rows2[1]) < ys(this._w('gn-now')) && ys(this._w('gn-now')) < ys(rows2[2]), 'tikten sonra çizgi');
+            const rows2 = findAll(this._w('ska-list'), a => a.has_style_class_name?.('ska-ev'));
+            this._eq(rows2.map(r => r.has_style_class_name('ska-ev-past')), [true, true, false, false, false, false], 'tikten sonra soluk');
+            this._ok(ys(rows2[1]) < ys(this._w('ska-now')) && ys(this._w('ska-now')) < ys(rows2[2]), 'tikten sonra çizgi');
             NOW = new Date(2026, 11, 12, 11, 40);
             this.app.tick();
         });
 
         await this._step('yükleniyor, hata ve kullanılamıyor durumları (sahte sağlayıcı): sessiz satır; ileti + Try again / Manage account', async () => {
             const mail = this.app.providers.mail;
-            this._click('gn-tab-mail');
+            this._click('ska-tab-mail');
             await sleep(100);
             mail.state = 'loading';
             mail.onChange();
             await sleep(150);
-            this._eq(labels(this._w('gn-loading')), ['Loading']);
-            this._ok(!find(this.popup.actor, 'gn-mail-0'), 'yüklenirken liste görünüyor');
+            this._eq(labels(this._w('ska-loading')), ['Loading']);
+            this._ok(!find(this.popup.actor, 'ska-mail-0'), 'yüklenirken liste görünüyor');
             mail.state = 'error';
             mail.error = 'Could not reach Gmail. Check your connection.';
             mail.onChange();
             await sleep(150);
-            this._eq(labels(this._w('gn-error')), ['Could not reach Gmail. Check your connection.']);
-            this._eq(this._w('gn-retry').label, 'Try again');
+            this._eq(labels(this._w('ska-error')), ['Could not reach Gmail. Check your connection.']);
+            this._eq(this._w('ska-retry').label, 'Try again');
             await both('mail-hata');
             const r0 = mail.refreshed;
-            this._click('gn-retry');
+            this._click('ska-retry');
             this._eq(mail.refreshed, r0 + 1, 'Try again yenilemedi');
             mail.state = 'unavailable';
             mail.error = "Mail is turned off for this account in Ubuntu's Online Accounts.";
             mail.action = 'manage';
             mail.onChange();
             await sleep(150);
-            this._eq(labels(this._w('gn-unavailable')), ["Mail is turned off for this account in Ubuntu's Online Accounts."]);
-            this._eq(this._w('gn-manage').label, 'Manage account');
-            this._ok(!find(this.popup.actor, 'gn-retry'), 'kapalıyken Try again görünür');
+            this._eq(labels(this._w('ska-unavailable')), ["Mail is turned off for this account in Ubuntu's Online Accounts."]);
+            this._eq(this._w('ska-manage').label, 'Manage account');
+            this._ok(!find(this.popup.actor, 'ska-retry'), 'kapalıyken Try again görünür');
             rec.length = 0;
-            this._click('gn-manage');
+            this._click('ska-manage');
             await sleep(200);
             this._eq(rec, ['accounts']);
             closed();
@@ -960,15 +960,15 @@ export default class Driver extends Extension {
             mail.error = '';
             mail.onChange();
             await sleep(150);
-            this._ok(find(this.popup.actor, 'gn-mail-0'), 'hazır durumuna dönmedi');
+            this._ok(find(this.popup.actor, 'ska-mail-0'), 'hazır durumuna dönmedi');
             const cal = this.app.providers.cal;
-            this._click('gn-tab-cal');
+            this._click('ska-tab-cal');
             await sleep(100);
             cal.state = 'error';
             cal.error = 'Google Calendar took too long to answer.';
             cal.onChange();
             await sleep(150);
-            this._eq(labels(this._w('gn-error')), ['Google Calendar took too long to answer.']);
+            this._eq(labels(this._w('ska-error')), ['Google Calendar took too long to answer.']);
             cal.state = 'ready';
             cal.error = '';
             cal.onChange();
@@ -977,46 +977,46 @@ export default class Driver extends Extension {
 
         // ---- Asistan: taslaklarla (gerçek ürün davranışı) ----
         await this._step('Asistan (taslaklar): taze sohbet, üç öneri, yazılı mesaj -> "bağlı değil" yanıtı', async () => {
-            this._click('gn-tab-asst');
+            this._click('ska-tab-asst');
             await sleep(200);
             this._eq(this.app.session.backend.available, false);
             const L = labels(this.popup.actor);
-            this._ok(L.includes("Hi, I'm Sidekick. Type a message, or press the microphone and speak."), 'karşılama');
+            this._ok(L.includes("Hi, I'm Sidekick AI. Type a message, or press the microphone and speak."), 'karşılama');
             this._ok(L.includes('Spoken replies to voice questions'), 'alt başlık');
-            this._eq([0, 1, 2].map(i => this._w(`gn-sug-${i}`).label), ["What's on today?", 'Summarize unread mail', 'Add a report task for 16:00']);
-            this._ok(this._w('gn-asst-bar').visible && this._w('gn-asst').visible && !this._w('gn-listen').visible, 'alt çubuk');
-            this._ok(!this._w('gn-send').visible, 'metin yokken gönder görünür');
-            this._w('gn-chat-entry').set_text('Hello assistant');
-            this._ok(this._w('gn-send').visible, 'metin varken gönder yok');
-            this._w('gn-chat-entry').clutter_text.emit('activate');
+            this._eq([0, 1, 2].map(i => this._w(`ska-sug-${i}`).label), ["What's on today?", 'Summarize unread mail', 'Add a report task for 16:00']);
+            this._ok(this._w('ska-asst-bar').visible && this._w('ska-asst').visible && !this._w('ska-listen').visible, 'alt çubuk');
+            this._ok(!this._w('ska-send').visible, 'metin yokken gönder görünür');
+            this._w('ska-chat-entry').set_text('Hello assistant');
+            this._ok(this._w('ska-send').visible, 'metin varken gönder yok');
+            this._w('ska-chat-entry').clutter_text.emit('activate');
             await sleep(200);
             const L2 = labels(this.popup.actor);
             this._ok(L2.includes('Hello assistant'), 'kullanıcı balonu');
             this._ok(L2.includes('The assistant is not connected yet. Replies will appear here once it is.'), 'bağlı değil yanıtı');
-            this._ok(!find(this.popup.actor, 'gn-sug-0'), 'öneriler sohbet başlayınca kalmamalı');
-            this._eq(this._w('gn-chat-entry').get_text(), '', 'kutu temizlenmedi');
-            this._ok(!this._w('gn-send').visible, 'gönder düğmesi kalmış');
-            this._ok(!find(this.popup.actor, 'gn-speak') && !find(this.popup.actor, 'gn-typing'));
-            this._click('gn-newchat');
+            this._ok(!find(this.popup.actor, 'ska-sug-0'), 'öneriler sohbet başlayınca kalmamalı');
+            this._eq(this._w('ska-chat-entry').get_text(), '', 'kutu temizlenmedi');
+            this._ok(!this._w('ska-send').visible, 'gönder düğmesi kalmış');
+            this._ok(!find(this.popup.actor, 'ska-speak') && !find(this.popup.actor, 'ska-typing'));
+            this._click('ska-newchat');
             await sleep(100);
-            this._click('gn-sug-1');
+            this._click('ska-sug-1');
             await sleep(150);
             this._ok(labels(this.popup.actor).filter(t => t === 'The assistant is not connected yet. Replies will appear here once it is.').length === 1);
             this._ok(labels(this.popup.actor).includes('Summarize unread mail'), 'öneri mesajı gitmedi');
         });
 
         await this._step('Asistan (taslaklar): mikrofon -> "Voice input is not connected yet", dalga yok, yalnız iptal', async () => {
-            this._click('gn-mic');
+            this._click('ska-mic');
             await sleep(200);
-            this._ok(this._w('gn-listen').visible && !this._w('gn-asst').visible, 'dinleme çubuğu');
-            this._eq(labels(this._w('gn-listen')), ['Voice input is not connected yet']);
-            this._ok(!this._w('gn-wave').visible, 'dalga görünür');
-            this._ok(!this._w('gn-ldone').visible && this._w('gn-lcancel').visible, 'düğmeler');
+            this._ok(this._w('ska-listen').visible && !this._w('ska-asst').visible, 'dinleme çubuğu');
+            this._eq(labels(this._w('ska-listen')), ['Voice input is not connected yet']);
+            this._ok(!this._w('ska-wave').visible, 'dalga görünür');
+            this._ok(!this._w('ska-ldone').visible && this._w('ska-lcancel').visible, 'düğmeler');
             await both('asistan-mikrofon-bagli-degil');
-            this._click('gn-lcancel');
+            this._click('ska-lcancel');
             await sleep(100);
-            this._ok(this._w('gn-asst').visible && !this._w('gn-listen').visible, 'iptal sonrası kutu dönmedi');
-            this._click('gn-newchat');
+            this._ok(this._w('ska-asst').visible && !this._w('ska-listen').visible, 'iptal sonrası kutu dönmedi');
+            this._click('ska-newchat');
             await sleep(100);
         });
 
@@ -1040,52 +1040,52 @@ export default class Driver extends Extension {
 
         await this._step('Asistan (sahte): taze ekran görüntüsü, yazı -> yazıyor göstergesi -> yanıt', async () => {
             Object.assign(this.app.session, {backend: fb, voice: fv, speaker: fs});
-            this._click('gn-newchat');
+            this._click('ska-newchat');
             await sleep(200);
             await both('asistan-taze');
-            this._w('gn-chat-entry').set_text('Summarize unread mail');
-            this._click('gn-send');
+            this._w('ska-chat-entry').set_text('Summarize unread mail');
+            this._click('ska-send');
             await sleep(200);
-            this._ok(find(this.popup.actor, 'gn-typing'), 'yazıyor göstergesi yok');
+            this._ok(find(this.popup.actor, 'ska-typing'), 'yazıyor göstergesi yok');
             this._eq(fb.sent, ['Summarize unread mail']);
-            this._ok(!find(this.popup.actor, 'gn-sug-0'));
+            this._ok(!find(this.popup.actor, 'ska-sug-0'));
             fb.res('2 unread: Maya Kaya (Final numbers for Monday\'s presentation), City Library (Your return date is coming up).');
             await sleep(200);
-            this._ok(!find(this.popup.actor, 'gn-typing'), 'gösterge kapanmadı');
+            this._ok(!find(this.popup.actor, 'ska-typing'), 'gösterge kapanmadı');
             this._ok(labels(this.popup.actor).some(t => t.startsWith('2 unread')), 'yanıt balonu');
-            this._ok(!find(this.popup.actor, 'gn-speak'), 'yazılı soruya sesli yanıt');
+            this._ok(!find(this.popup.actor, 'ska-speak'), 'yazılı soruya sesli yanıt');
             this._eq(fs.log, []);
         });
 
         await this._step('Asistan (sahte): yazılı sohbet ekran görüntüsü', async () => {
-            this._w('gn-chat-entry').set_text('Add a report task for 16:00');
-            this._click('gn-send');
+            this._w('ska-chat-entry').set_text('Add a report task for 16:00');
+            this._click('ska-send');
             await sleep(150);
             fb.res('Added: Prepare the report, today 16:00. Reminder is on.');
             await sleep(250);
-            this._w('gn-chat-entry').grab_key_focus();
+            this._w('ska-chat-entry').grab_key_focus();
             await both('asistan-yazili');
         });
 
         await this._step('Asistan (sahte): dinleme, kısmi metin, bitir -> sesli mesaj olarak gider', async () => {
-            this._click('gn-newchat');
+            this._click('ska-newchat');
             await sleep(100);
-            this._click('gn-mic');
+            this._click('ska-mic');
             await sleep(200);
             this._eq(fv.log, ['start']);
-            this._ok(this._w('gn-wave').visible && this._w('gn-ldone').visible, 'dalga/bitir');
-            this._eq(labels(this._w('gn-listen')), ['Listening']);
+            this._ok(this._w('ska-wave').visible && this._w('ska-ldone').visible, 'dalga/bitir');
+            this._eq(labels(this._w('ska-listen')), ['Listening']);
             fv.h.onPartial('Summarize unread');
             await sleep(100);
-            this._eq(labels(this._w('gn-listen')), ['Summarize unread']);
+            this._eq(labels(this._w('ska-listen')), ['Summarize unread']);
             await both('asistan-dinliyor');
             fv.heard = 'Summarize unread mail';
-            this._click('gn-ldone');
+            this._click('ska-ldone');
             await sleep(200);
-            this._ok(this._w('gn-asst').visible && !this._w('gn-listen').visible, 'çubuk dönmedi');
+            this._ok(this._w('ska-asst').visible && !this._w('ska-listen').visible, 'çubuk dönmedi');
             this._eq(fb.sent.slice(-1), ['Summarize unread mail']);
-            this._ok(find(this.popup.actor, 'gn-msg-mic'), 'sesli mesaj mikrofon simgesi yok');
-            this._ok(find(this.popup.actor, 'gn-typing'));
+            this._ok(find(this.popup.actor, 'ska-msg-mic'), 'sesli mesaj mikrofon simgesi yok');
+            this._ok(find(this.popup.actor, 'ska-typing'));
         });
 
         await this._step('Asistan (sahte): sesli yanıt satırı ve Durdur', async () => {
@@ -1093,29 +1093,29 @@ export default class Driver extends Extension {
             await sleep(250);
             this._eq(fs.log.length, 1);
             this._ok(fs.log[0].startsWith('speak:2 unread'), 'okuma başlamadı');
-            this._eq(labels(this._w('gn-speak')), ['Reading aloud']);
-            this._eq(this._w('gn-stopspeak').label, 'Stop');
+            this._eq(labels(this._w('ska-speak')), ['Reading aloud']);
+            this._eq(this._w('ska-stopspeak').label, 'Stop');
             await both('asistan-sesli-yanit');
-            this._click('gn-stopspeak');
+            this._click('ska-stopspeak');
             await sleep(150);
-            this._ok(!find(this.popup.actor, 'gn-speak'), 'satır kapanmadı');
+            this._ok(!find(this.popup.actor, 'ska-speak'), 'satır kapanmadı');
             this._eq(fs.log.slice(-1), ['stop']);
         });
 
         await this._step('Asistan (sahte): sesli yanıt kapalıyken okunmaz; ayar kalıcı; yeni sohbet temizler', async () => {
-            this._click('gn-vreply');
+            this._click('ska-vreply');
             await sleep(150);
             this._eq(this._data().settings.voiceReply, false);
             this._ok(labels(this.popup.actor).includes('Text replies only'), 'alt başlık');
             const n = fs.log.length;
-            this._click('gn-mic');
+            this._click('ska-mic');
             fv.heard = "What's on today?";
-            this._click('gn-ldone');
+            this._click('ska-ldone');
             await sleep(100);
             fb.res('You have 5 tasks today.');
             await sleep(250);
             this._ok(labels(this.popup.actor).includes('You have 5 tasks today.'), 'yanıt yok');
-            this._ok(!find(this.popup.actor, 'gn-speak'), 'kapalıyken sesli okuma satırı');
+            this._ok(!find(this.popup.actor, 'ska-speak'), 'kapalıyken sesli okuma satırı');
             this._eq(fs.log.length, n, 'konuşturucu çağrıldı');
             // sohbet pencere kapanıp açılınca durur
             const count = this.app.session.messages.length;
@@ -1123,17 +1123,17 @@ export default class Driver extends Extension {
             this._ok(tabOn('asst'));
             this._eq(this.app.session.messages.length, count, 'sohbet kayboldu');
             this._ok(labels(this.popup.actor).includes('You have 5 tasks today.'), 'sohbet yeniden açılışta görünmüyor');
-            this._click('gn-vreply');
+            this._click('ska-vreply');
             await sleep(100);
             this._eq(this._data().settings.voiceReply, true);
-            this._click('gn-newchat');
+            this._click('ska-newchat');
             await sleep(150);
             this._eq(this.app.session.messages.length, 1);
-            this._ok(find(this.popup.actor, 'gn-sug-0'), 'yeni sohbette öneri yok');
+            this._ok(find(this.popup.actor, 'ska-sug-0'), 'yeni sohbette öneri yok');
         });
 
         await this._step('Esc basamakları: dinleme -> ayarlar -> (menü açık kalır) -> kapanır', async () => {
-            this._click('gn-mic');
+            this._click('ska-mic');
             await sleep(150);
             this._ok(this.app.session.listening, 'dinleme başlamadı');
             this._esc();
@@ -1141,28 +1141,28 @@ export default class Driver extends Extension {
             this._ok(this.ind.menu.isOpen, 'Esc menüyü kapattı (yalnız dinlemeyi iptal etmeliydi)');
             this._eq(this.app.session.listening, null);
             this._eq(fv.log.slice(-1), ['cancel']);
-            this._click('gn-settings-btn');
+            this._click('ska-settings-btn');
             await sleep(150);
             this._esc();
             await sleep(300);
             this._ok(this.ind.menu.isOpen, 'Esc ayarlardan çıkarken menüyü kapattı');
-            this._ok(!find(this.popup.actor, 'gn-settings'), 'ayarlar kapanmadı');
+            this._ok(!find(this.popup.actor, 'ska-settings'), 'ayarlar kapanmadı');
             this._ok(tabOn('asst'), 'sekme');
-            this._click('gn-tab-tasks');
+            this._click('ska-tab-tasks');
             await sleep(100);
             this._esc();
             await sleep(400);
             this._ok(!this.ind.menu.isOpen, 'son Esc menüyü kapatmadı');
             // dinleme sürerken pencere kapanırsa dinleme durur
             await this._openMenu();
-            this._click('gn-tab-asst');
-            this._click('gn-mic');
+            this._click('ska-tab-asst');
+            this._click('ska-mic');
             await sleep(100);
             this.ind.menu.close(false);
             await sleep(250);
             this._eq(this.app.session.listening, null, 'kapanışta dinleme sürüyor');
             await this._openMenu();
-            this._click('gn-tab-tasks');
+            this._click('ska-tab-tasks');
             await sleep(100);
         });
 
@@ -1180,7 +1180,7 @@ export default class Driver extends Extension {
             const calP = new CalCtor({account: () => acc.account, tokens: realTokens, enabled: () => settings().showCal, now: () => NOW});
             this.app.providers.mail = mailP;
             this.app.providers.cal = calP;
-            this._click('gn-tab-mail');
+            this._click('ska-tab-mail');
             await sleep(150);
             this._eq([mailP.state, calP.state], ['no-account', 'no-account']);
 
@@ -1189,11 +1189,11 @@ export default class Driver extends Extension {
             await sleep(400);
             this._eq(mailP.state, 'unavailable');
             this._ok(this.popup._tab === 'mail');
-            this._eq(labels(this._w('gn-unavailable')), ["Mail is turned off for this account in Ubuntu's Online Accounts."]);
-            this._eq(this._w('gn-manage').label, 'Manage account');
+            this._eq(labels(this._w('ska-unavailable')), ["Mail is turned off for this account in Ubuntu's Online Accounts."]);
+            this._eq(this._w('ska-manage').label, 'Manage account');
             await both('mail-kapali');
             rec.length = 0;
-            this._click('gn-manage');
+            this._click('ska-manage');
             await sleep(250);
             this._eq(rec, ['accounts']);
             closed();
@@ -1205,17 +1205,17 @@ export default class Driver extends Extension {
             await waitFor(() => acc.account?.attentionNeeded === true, 'AttentionNeeded görünsün');
             await sleep(800);
             this._eq([mailP.state, mailP.error, mailP.action], ['error', 'Your Google account needs you to sign in again.', 'manage']);
-            this._click('gn-tab-mail');
+            this._click('ska-tab-mail');
             await sleep(150);
-            this._eq(labels(this._w('gn-error')), ['Your Google account needs you to sign in again.']);
-            this._eq(this._w('gn-manage').label, 'Manage account');
-            this._ok(!find(this.popup.actor, 'gn-retry'), 'oturum iletisinde Try again görünür');
+            this._eq(labels(this._w('ska-error')), ['Your Google account needs you to sign in again.']);
+            this._eq(this._w('ska-manage').label, 'Manage account');
+            this._ok(!find(this.popup.actor, 'ska-retry'), 'oturum iletisinde Try again görünür');
             await both('mail-oturum-ac');
-            this._click('gn-tab-cal');
+            this._click('ska-tab-cal');
             await sleep(150);
-            this._eq(labels(this._w('gn-error')), ['Your Google account needs you to sign in again.'], 'takvim');
+            this._eq(labels(this._w('ska-error')), ['Your Google account needs you to sign in again.'], 'takvim');
             rec.length = 0;
-            this._click('gn-manage');
+            this._click('ska-manage');
             await sleep(250);
             this._eq(rec, ['accounts']);
             await this._openMenu();
@@ -1280,12 +1280,12 @@ export default class Driver extends Extension {
             this._eq([hung.refreshing, hung.onChange], [false, null], 'iptal sonrası durum');
             this._ok(!Main.panel.statusArea[UUID], 'simge durum alanında kaldı');
             this._eq([app._tickId, app._firstTickId, app._schemeId, app._openId], [0, 0, 0, 0], 'zamanlayıcı/sinyal kaldı');
-            this._ok(!Main.messageTray.getSources().some(s => s.title === 'Sidekick'), 'bildirim kaynağı kaldı');
+            this._ok(!Main.messageTray.getSources().some(s => s.title === 'Sidekick AI'), 'bildirim kaynağı kaldı');
             this._ok(app._settings === null && app.indicator === null, 'ayar/simge referansı kaldı');
             this._eq([app.accounts, app.session.onChange, app.session.listening, rec.includes('launcher-destroyed')], [null, null, null, true], 'hesap/oturum/başlatıcı kaldı');
             this._ok(Object.values(app.providers).every(p => p.onChange === null), 'sağlayıcı geri çağırması kaldı');
             this._eq([app._tickId, app.popup._scrollId, app.popup._focusId], [0, 0, 0], 'yeni zamanlayıcı kaldı');
-            this._ok(!find(Main.panel._centerBox, 'gn-root'), 'pencere öğeleri kaldı');
+            this._ok(!find(Main.panel._centerBox, 'ska-root'), 'pencere öğeleri kaldı');
             this._eq(ext.state, 2, 'durum (DISABLED=2)');
             Main.extensionManager.enableExtension(UUID);
             await sleep(800);
@@ -1299,15 +1299,15 @@ export default class Driver extends Extension {
         });
 
         await this._step('bozuk veri dosyası: bildirim İngilizce, eski dosya saklanır', async () => {
-            const dir = GLib.build_filenamev([GLib.get_user_data_dir(), 'gorev-not']);
+            const dir = GLib.build_filenamev([GLib.get_user_data_dir(), 'sidekick-ai']);
             GLib.file_set_contents(GLib.build_filenamev([dir, 'data.json']), '{bozuk');
             Main.extensionManager.enableExtension(UUID);
             await sleep(4800);
-            const src = Main.messageTray.getSources().find(x => x.title === 'Sidekick');
+            const src = Main.messageTray.getSources().find(x => x.title === 'Sidekick AI');
             this._ok(src, 'bildirim kaynağı yok');
             const n = src.notifications.find(x => x.title.includes('data file'));
             this._ok(n, `bildirim yok: ${src.notifications.map(x => x.title)}`);
-            this._eq([n.title, n.body], ['Sidekick: data file could not be read',
+            this._eq([n.title, n.body], ['Sidekick AI: data file could not be read',
                 'The old file was kept as data.json.bozuk. The list started empty.']);
             this._scanText('bildirim: bozuk veri', [n.title, n.body]);
             this._ok(GLib.file_test(GLib.build_filenamev([dir, 'data.json.bozuk']), GLib.FileTest.EXISTS), 'bozuk dosya saklanmadı');
@@ -1318,7 +1318,7 @@ export default class Driver extends Extension {
         await this._step('yalnızca İngilizce: hiçbir görünümde, bildirimde, erişilebilir adda ya da metaveride Türkçe harf yok (kullanıcı verisi hariç)', async () => {
             const meta = this.ext.metadata;
             this._scanText('metadata', [meta.name, meta.description]);
-            this._eq(meta.name, 'Sidekick');
+            this._eq(meta.name, 'Sidekick AI');
             this._eq(meta.uuid, UUID);
             this._eq(this._scanBad, [], 'Türkçe karakter bulundu');
             const need = ['2-liste-acik.png', '1-acik-satir-acik.png', '3-not-acik.png', 'mail-hesapsiz-light.png', 'ayarlar-hesapsiz-light.png',

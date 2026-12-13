@@ -1,5 +1,5 @@
 import {test, eq, ok, run} from './harness.js';
-import {eventsFromItems, mergeEvents} from '../../gorev-not@tekinaltun/lib/cal.js';
+import {eventsFromItems, mergeEvents} from '../../sidekick-ai@tekinaltun/lib/cal.js';
 
 test('zamanlı etkinlik: başlık, anlar, yer', () => {
     const r = eventsFromItems([{status: 'confirmed', summary: 'Stand-up', location: 'Oda 2',

@@ -1,6 +1,6 @@
 import {test, eq, ok, run} from './harness.js';
-import * as M from '../../gorev-not@tekinaltun/lib/model.js';
-import {parseQuick} from '../../gorev-not@tekinaltun/lib/parse.js';
+import * as M from '../../sidekick-ai@tekinaltun/lib/model.js';
+import {parseQuick} from '../../sidekick-ai@tekinaltun/lib/parse.js';
 
 const NOW = new Date(2026, 11, 12, 11, 40); // 12 Aralık 2026 Cumartesi 11:40
 const at = (d, h, m) => new Date(2026, 11, d, h, m);

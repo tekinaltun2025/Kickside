@@ -1,5 +1,5 @@
 import {test, eq, ok, run} from './harness.js';
-import {parseMarkdown, inlineMarkup, escapeMarkup, toggleCheckbox} from '../../gorev-not@tekinaltun/lib/markdown.js';
+import {parseMarkdown, inlineMarkup, escapeMarkup, toggleCheckbox} from '../../sidekick-ai@tekinaltun/lib/markdown.js';
 
 const body = '# Başlık\n\nDüz **kalın** ve *italik* ve `kod`.\n\n## Alt\n- madde\n- [x] bitti\n- [ ] açık\n- [ ] son';
 

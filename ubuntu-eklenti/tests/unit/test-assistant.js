@@ -1,6 +1,6 @@
 import {test, eq, ok, run} from './harness.js';
 import {ChatSession, StubBackend, StubVoice, StubSpeaker, GREETING, NOT_CONNECTED_REPLY, ERROR_REPLY, SUGGESTIONS}
-    from '../../gorev-not@tekinaltun/lib/assistant.js';
+    from '../../sidekick-ai@tekinaltun/lib/assistant.js';
 
 class FakeBackend {
     available = true;

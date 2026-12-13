@@ -1,13 +1,13 @@
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import {test, eq, ok, run} from './harness.js';
-import {Store} from '../../gorev-not@tekinaltun/lib/store.js';
-import * as M from '../../gorev-not@tekinaltun/lib/model.js';
-import {parseQuick} from '../../gorev-not@tekinaltun/lib/parse.js';
+import {Store} from '../../sidekick-ai@tekinaltun/lib/store.js';
+import * as M from '../../sidekick-ai@tekinaltun/lib/model.js';
+import {parseQuick} from '../../sidekick-ai@tekinaltun/lib/parse.js';
 
-const root = GLib.dir_make_tmp('gorev-not-test-XXXXXX');
+const root = GLib.dir_make_tmp('sidekick-ai-test-XXXXXX');
 let n = 0;
-const fresh = () => new Store(GLib.build_filenamev([root, `s${n++}`, 'gorev-not']));
+const fresh = () => new Store(GLib.build_filenamev([root, `s${n++}`, 'sidekick-ai']));
 const write = (store, text) => {
     GLib.mkdir_with_parents(store.dir, 0o700);
     GLib.file_set_contents(store.path, text);

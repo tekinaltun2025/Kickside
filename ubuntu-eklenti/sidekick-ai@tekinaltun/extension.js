@@ -1,7 +1,7 @@
 import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 import {App} from './ui/app.js';
 
-export default class GorevNotExtension extends Extension {
+export default class SidekickAiExtension extends Extension {
     enable() {
         this._app = new App(this);
     }

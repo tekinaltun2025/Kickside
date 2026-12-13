@@ -1,162 +1,162 @@
-/* Şablon: gen-css.py bunu açık ve koyu tema için ikiye çoğaltıp ../gorev-not@tekinaltun/stylesheet.css yazar.
-   @ad@ renk belirteçleridir (taslaktaki açık/koyu setler). Seçici başındaki .gn-root / .gn-bp
-   tema sınıfıyla (.gn-light / .gn-dark) birleştirilir. */
+/* Şablon: gen-css.py bunu açık ve koyu tema için ikiye çoğaltıp ../sidekick-ai@tekinaltun/stylesheet.css yazar.
+   @ad@ renk belirteçleridir (taslaktaki açık/koyu setler). Seçici başındaki .ska-root / .ska-bp
+   tema sınıfıyla (.ska-light / .ska-dark) birleştirilir. */
 
-.gn-bp {
+.ska-bp {
   -arrow-background-color: @sheet@;
   -arrow-border-color: @line@;
   -arrow-border-width: 1px;
   -arrow-border-radius: 16px;
 }
-.gn-menu-box.popup-menu-content { padding: 0; margin: 0; background-color: transparent; border: 0; box-shadow: none; }
+.ska-menu-box.popup-menu-content { padding: 0; margin: 0; background-color: transparent; border: 0; box-shadow: none; }
 
-.gn-root { width: 356px; background-color: @sheet@; color: @ink@; border-radius: 16px; font-size: 13.5px; }
+.ska-root { width: 356px; background-color: @sheet@; color: @ink@; border-radius: 16px; font-size: 13.5px; }
 
-.gn-root .gn-head { padding: 8px 6px 6px 8px; spacing: 0; }
-.gn-root .gn-tab { padding: 5px 5px; font-size: 13px; border-radius: 8px; color: @ink2@; font-weight: 500; }
-.gn-root .gn-tab:hover, .gn-root .gn-tab:focus { background-color: @hover@; color: @ink@; }
-.gn-root .gn-tab-on, .gn-root .gn-tab-on:hover, .gn-root .gn-tab-on:focus { background-color: @marker@; color: @onmarker@; font-weight: 600; border-radius: 4px 10px 5px 9px; }
-.gn-root .gn-tab-small { font-size: 12px; color: @ink3@; padding-left: 3px; }
-.gn-root .gn-tab-on .gn-tab-small { color: @onmarker@; }
-.gn-root .gn-ib { width: 28px; height: 28px; border-radius: 8px; color: @ink3@; }
-.gn-root .gn-ib:hover, .gn-root .gn-ib:focus { background-color: @hover@; color: @ink@; }
-.gn-root .gn-ib:checked { background-color: @hover@; color: @ink@; }
-.gn-root .gn-back { padding: 5px 10px 5px 4px; border-radius: 8px; font-weight: 600; color: @ink@; spacing: 4px; }
-.gn-root .gn-back:hover, .gn-root .gn-back:focus { background-color: @hover@; }
-.gn-root .gn-back-box, .gn-root .gn-more-box { spacing: 4px; }
-.gn-root .gn-chip-box { spacing: 5px; }
-.gn-root .gn-ck-row { spacing: 9px; }
-.gn-root .gn-ic { icon-size: 16px; }
-.gn-root .gn-ic-s { icon-size: 14px; }
+.ska-root .ska-head { padding: 8px 6px 6px 8px; spacing: 0; }
+.ska-root .ska-tab { padding: 5px 5px; font-size: 13px; border-radius: 8px; color: @ink2@; font-weight: 500; }
+.ska-root .ska-tab:hover, .ska-root .ska-tab:focus { background-color: @hover@; color: @ink@; }
+.ska-root .ska-tab-on, .ska-root .ska-tab-on:hover, .ska-root .ska-tab-on:focus { background-color: @marker@; color: @onmarker@; font-weight: 600; border-radius: 4px 10px 5px 9px; }
+.ska-root .ska-tab-small { font-size: 12px; color: @ink3@; padding-left: 3px; }
+.ska-root .ska-tab-on .ska-tab-small { color: @onmarker@; }
+.ska-root .ska-ib { width: 28px; height: 28px; border-radius: 8px; color: @ink3@; }
+.ska-root .ska-ib:hover, .ska-root .ska-ib:focus { background-color: @hover@; color: @ink@; }
+.ska-root .ska-ib:checked { background-color: @hover@; color: @ink@; }
+.ska-root .ska-back { padding: 5px 10px 5px 4px; border-radius: 8px; font-weight: 600; color: @ink@; spacing: 4px; }
+.ska-root .ska-back:hover, .ska-root .ska-back:focus { background-color: @hover@; }
+.ska-root .ska-back-box, .ska-root .ska-more-box { spacing: 4px; }
+.ska-root .ska-chip-box { spacing: 5px; }
+.ska-root .ska-ck-row { spacing: 9px; }
+.ska-root .ska-ic { icon-size: 16px; }
+.ska-root .ska-ic-s { icon-size: 14px; }
 
-.gn-root .gn-add { margin: 2px 8px 6px 8px; padding: 3px 4px 3px 10px; border-radius: 10px; background-color: @paper@; border: 1px solid @line@; color: @ink3@; spacing: 8px; }
-.gn-root .gn-add-focus { border-color: @pen@; }
-.gn-root .gn-entry { background-color: transparent; border: 0; box-shadow: none; padding: 4px 0; color: @ink@; caret-color: @ink@; selection-background-color: @marker@; selected-color: @onmarker@; }
-.gn-root StEntry StLabel.hint-text, .gn-root StEntry .hint-text { color: @ink3@; }
+.ska-root .ska-add { margin: 2px 8px 6px 8px; padding: 3px 4px 3px 10px; border-radius: 10px; background-color: @paper@; border: 1px solid @line@; color: @ink3@; spacing: 8px; }
+.ska-root .ska-add-focus { border-color: @pen@; }
+.ska-root .ska-entry { background-color: transparent; border: 0; box-shadow: none; padding: 4px 0; color: @ink@; caret-color: @ink@; selection-background-color: @marker@; selected-color: @onmarker@; }
+.ska-root StEntry StLabel.hint-text, .ska-root StEntry .hint-text { color: @ink3@; }
 
-.gn-root .gn-scroll { min-height: 140px; max-height: 480px; }
-.gn-root .gn-list { padding: 0 6px 8px 6px; }
-.gn-root .gn-grp { font-weight: 600; font-size: 12px; color: @ink3@; padding: 8px 8px 2px 8px; }
-.gn-root .gn-grp-late { color: @late@; }
-.gn-root .gn-row { padding: 7px 8px; border-radius: 9px; }
-.gn-root .gn-row:hover, .gn-root .gn-row:focus { background-color: @hover@; }
-.gn-root .gn-row-open, .gn-root .gn-row-open:hover { background-color: @hover@; border-radius: 9px 9px 0 0; }
-.gn-root .gn-row-box { spacing: 9px; }
-.gn-root .gn-chk { width: 17px; height: 17px; border: 1.5px solid @ink3@; border-radius: 6px; color: @sheet@; padding: 0; }
-.gn-root .gn-chk:hover, .gn-root .gn-chk:focus { border-color: @ink@; }
-.gn-root .gn-chk-on, .gn-root .gn-chk-on:hover, .gn-root .gn-chk-on:focus { background-color: @ink@; border-color: @ink@; }
-.gn-root .gn-chk StIcon { icon-size: 14px; }
-.gn-root .gn-title { color: @ink@; }
-.gn-root .gn-done .gn-title { color: @ink3@; text-decoration: line-through; }
-.gn-root .gn-side { spacing: 7px; color: @ink3@; font-size: 12.5px; }
-.gn-root .gn-time { color: @ink3@; font-size: 12.5px; font-feature-settings: "tnum"; }
-.gn-root .gn-late .gn-time { color: @late@; font-weight: 600; }
-.gn-root .gn-dot { width: 8px; height: 8px; border-radius: 4px; }
-.gn-root .gn-tag-0 { background-color: @tag0@; }
-.gn-root .gn-tag-1 { background-color: @tag1@; }
-.gn-root .gn-tag-2 { background-color: @tag2@; }
-.gn-root .gn-tag-3 { background-color: @tag3@; }
-.gn-root .gn-tag-4 { background-color: @tag4@; }
-.gn-root .gn-tag-5 { background-color: @tag5@; }
-.gn-root .gn-tagtext { color: @ink2@; font-size: 12.5px; }
+.ska-root .ska-scroll { min-height: 140px; max-height: 480px; }
+.ska-root .ska-list { padding: 0 6px 8px 6px; }
+.ska-root .ska-grp { font-weight: 600; font-size: 12px; color: @ink3@; padding: 8px 8px 2px 8px; }
+.ska-root .ska-grp-late { color: @late@; }
+.ska-root .ska-row { padding: 7px 8px; border-radius: 9px; }
+.ska-root .ska-row:hover, .ska-root .ska-row:focus { background-color: @hover@; }
+.ska-root .ska-row-open, .ska-root .ska-row-open:hover { background-color: @hover@; border-radius: 9px 9px 0 0; }
+.ska-root .ska-row-box { spacing: 9px; }
+.ska-root .ska-chk { width: 17px; height: 17px; border: 1.5px solid @ink3@; border-radius: 6px; color: @sheet@; padding: 0; }
+.ska-root .ska-chk:hover, .ska-root .ska-chk:focus { border-color: @ink@; }
+.ska-root .ska-chk-on, .ska-root .ska-chk-on:hover, .ska-root .ska-chk-on:focus { background-color: @ink@; border-color: @ink@; }
+.ska-root .ska-chk StIcon { icon-size: 14px; }
+.ska-root .ska-title { color: @ink@; }
+.ska-root .ska-done .ska-title { color: @ink3@; text-decoration: line-through; }
+.ska-root .ska-side { spacing: 7px; color: @ink3@; font-size: 12.5px; }
+.ska-root .ska-time { color: @ink3@; font-size: 12.5px; font-feature-settings: "tnum"; }
+.ska-root .ska-late .ska-time { color: @late@; font-weight: 600; }
+.ska-root .ska-dot { width: 8px; height: 8px; border-radius: 4px; }
+.ska-root .ska-tag-0 { background-color: @tag0@; }
+.ska-root .ska-tag-1 { background-color: @tag1@; }
+.ska-root .ska-tag-2 { background-color: @tag2@; }
+.ska-root .ska-tag-3 { background-color: @tag3@; }
+.ska-root .ska-tag-4 { background-color: @tag4@; }
+.ska-root .ska-tag-5 { background-color: @tag5@; }
+.ska-root .ska-tagtext { color: @ink2@; font-size: 12.5px; }
 
-.gn-root .gn-exp { padding: 2px 8px 10px 37px; background-color: @hover@; border-radius: 0 0 9px 9px; spacing: 6px; margin-bottom: 2px; }
-.gn-root .gn-exp-line { spacing: 6px; }
-.gn-root .gn-chip { padding: 3px 9px; border-radius: 8px; border: 1px solid @line@; background-color: @sheet@; color: @ink@; font-size: 12.5px; spacing: 5px; }
-.gn-root .gn-chip:hover, .gn-root .gn-chip:focus { border-color: @ink3@; }
-.gn-root .gn-chip:checked { background-color: @ink@; color: @sheet@; border-color: @ink@; }
-.gn-root .gn-chip-del { color: @late@; }
-.gn-root .gn-tmi { width: 48px; padding: 3px 6px; border-radius: 8px; border: 1px solid @line@; background-color: @sheet@; color: @ink@; caret-color: @ink@; font-size: 12.5px; selection-background-color: @marker@; selected-color: @onmarker@; }
-.gn-root .gn-tmi:focus { border-color: @pen@; }
+.ska-root .ska-exp { padding: 2px 8px 10px 37px; background-color: @hover@; border-radius: 0 0 9px 9px; spacing: 6px; margin-bottom: 2px; }
+.ska-root .ska-exp-line { spacing: 6px; }
+.ska-root .ska-chip { padding: 3px 9px; border-radius: 8px; border: 1px solid @line@; background-color: @sheet@; color: @ink@; font-size: 12.5px; spacing: 5px; }
+.ska-root .ska-chip:hover, .ska-root .ska-chip:focus { border-color: @ink3@; }
+.ska-root .ska-chip:checked { background-color: @ink@; color: @sheet@; border-color: @ink@; }
+.ska-root .ska-chip-del { color: @late@; }
+.ska-root .ska-tmi { width: 48px; padding: 3px 6px; border-radius: 8px; border: 1px solid @line@; background-color: @sheet@; color: @ink@; caret-color: @ink@; font-size: 12.5px; selection-background-color: @marker@; selected-color: @onmarker@; }
+.ska-root .ska-tmi:focus { border-color: @pen@; }
 
-.gn-root .gn-now { padding: 4px 8px; spacing: 8px; }
-.gn-root .gn-now-b { font-weight: 600; font-size: 11.5px; background-color: @marker@; color: @onmarker@; padding: 0 7px; border-radius: 3px 8px 4px 7px; }
-.gn-root .gn-now-line { height: 2px; border-radius: 2px; background-color: @marker@; }
-.gn-root .gn-more { padding: 8px; color: @ink2@; font-size: 12.5px; font-weight: 500; border-radius: 8px; spacing: 6px; }
-.gn-root .gn-more:hover, .gn-root .gn-more:focus { background-color: @hover@; }
-.gn-root .gn-empty { color: @ink2@; padding: 18px 8px; }
+.ska-root .ska-now { padding: 4px 8px; spacing: 8px; }
+.ska-root .ska-now-b { font-weight: 600; font-size: 11.5px; background-color: @marker@; color: @onmarker@; padding: 0 7px; border-radius: 3px 8px 4px 7px; }
+.ska-root .ska-now-line { height: 2px; border-radius: 2px; background-color: @marker@; }
+.ska-root .ska-more { padding: 8px; color: @ink2@; font-size: 12.5px; font-weight: 500; border-radius: 8px; spacing: 6px; }
+.ska-root .ska-more:hover, .ska-root .ska-more:focus { background-color: @hover@; }
+.ska-root .ska-empty { color: @ink2@; padding: 18px 8px; }
 
-.gn-root .gn-nitem { padding: 8px; border-radius: 9px; }
-.gn-root .gn-nitem:hover, .gn-root .gn-nitem:focus { background-color: @hover@; }
-.gn-root .gn-nitem-t { font-weight: 600; color: @ink@; }
-.gn-root .gn-nitem-l { color: @ink2@; font-size: 12.5px; }
-.gn-root .gn-src { min-height: 330px; background-color: @paper@; border: 0; border-radius: 0; box-shadow: none; padding: 12px 14px; font-family: monospace; font-size: 12.5px; color: @ink@; caret-color: @ink@; selection-background-color: @marker@; selected-color: @onmarker@; }
-.gn-root .gn-prev { padding: 4px 14px 14px 14px; spacing: 2px; font-size: 14px; color: @ink@; }
-.gn-root .gn-h1 { font-size: 20px; font-weight: 700; padding: 4px 0 8px 0; }
-.gn-root .gn-h2 { font-size: 14.5px; font-weight: 600; padding: 12px 0 2px 0; }
-.gn-root .gn-p { padding: 0 0 6px 0; }
-.gn-root .gn-li { padding: 1px 0 1px 4px; spacing: 7px; }
-.gn-root .gn-ck { padding: 3px 0; spacing: 9px; }
-.gn-root .gn-ck-box { width: 13px; height: 13px; border: 1.5px solid @ink3@; border-radius: 4px; color: @sheet@; }
-.gn-root .gn-ck-box StIcon { icon-size: 11px; }
-.gn-root .gn-ck-on .gn-ck-box { background-color: @ink@; border-color: @ink@; }
-.gn-root .gn-ck-on { color: @ink3@; }
+.ska-root .ska-nitem { padding: 8px; border-radius: 9px; }
+.ska-root .ska-nitem:hover, .ska-root .ska-nitem:focus { background-color: @hover@; }
+.ska-root .ska-nitem-t { font-weight: 600; color: @ink@; }
+.ska-root .ska-nitem-l { color: @ink2@; font-size: 12.5px; }
+.ska-root .ska-src { min-height: 330px; background-color: @paper@; border: 0; border-radius: 0; box-shadow: none; padding: 12px 14px; font-family: monospace; font-size: 12.5px; color: @ink@; caret-color: @ink@; selection-background-color: @marker@; selected-color: @onmarker@; }
+.ska-root .ska-prev { padding: 4px 14px 14px 14px; spacing: 2px; font-size: 14px; color: @ink@; }
+.ska-root .ska-h1 { font-size: 20px; font-weight: 700; padding: 4px 0 8px 0; }
+.ska-root .ska-h2 { font-size: 14.5px; font-weight: 600; padding: 12px 0 2px 0; }
+.ska-root .ska-p { padding: 0 0 6px 0; }
+.ska-root .ska-li { padding: 1px 0 1px 4px; spacing: 7px; }
+.ska-root .ska-ck { padding: 3px 0; spacing: 9px; }
+.ska-root .ska-ck-box { width: 13px; height: 13px; border: 1.5px solid @ink3@; border-radius: 4px; color: @sheet@; }
+.ska-root .ska-ck-box StIcon { icon-size: 11px; }
+.ska-root .ska-ck-on .ska-ck-box { background-color: @ink@; border-color: @ink@; }
+.ska-root .ska-ck-on { color: @ink3@; }
 
-.gn-root .gn-snack { padding: 8px 12px; border-top: 1px solid @line@; color: @ink2@; }
-.gn-root .gn-snack-btn { color: @pen@; font-weight: 600; padding: 2px 6px; border-radius: 6px; }
-.gn-root .gn-snack-btn:hover, .gn-root .gn-snack-btn:focus { background-color: @hover@; }
+.ska-root .ska-snack { padding: 8px 12px; border-top: 1px solid @line@; color: @ink2@; }
+.ska-root .ska-snack-btn { color: @pen@; font-weight: 600; padding: 2px 6px; border-radius: 6px; }
+.ska-root .ska-snack-btn:hover, .ska-root .ska-snack-btn:focus { background-color: @hover@; }
 
 /* ---- ortak düğmeler ---- */
-.gn-root .gn-btn { padding: 7px 14px; border-radius: 9px; border: 1px solid @line@; background-color: @sheet@; color: @ink@; font-weight: 500; }
-.gn-root .gn-btn:hover, .gn-root .gn-btn:focus { border-color: @ink3@; }
-.gn-root .gn-btn-solid, .gn-root .gn-btn-solid:hover, .gn-root .gn-btn-solid:focus { background-color: @ink@; color: @sheet@; border-color: @ink@; }
-.gn-root .gn-cta { padding: 0 8px 10px 8px; }
+.ska-root .ska-btn { padding: 7px 14px; border-radius: 9px; border: 1px solid @line@; background-color: @sheet@; color: @ink@; font-weight: 500; }
+.ska-root .ska-btn:hover, .ska-root .ska-btn:focus { border-color: @ink3@; }
+.ska-root .ska-btn-solid, .ska-root .ska-btn-solid:hover, .ska-root .ska-btn-solid:focus { background-color: @ink@; color: @sheet@; border-color: @ink@; }
+.ska-root .ska-cta { padding: 0 8px 10px 8px; }
 
 /* ---- Mail / Takvim ---- */
-.gn-root .gn-sub { padding: 0 2px 4px 8px; spacing: 8px; color: @ink2@; font-size: 12.5px; }
-.gn-root .gn-mrow { padding: 7px 8px; border-radius: 9px; }
-.gn-root .gn-mrow:hover, .gn-root .gn-mrow:focus { background-color: @hover@; }
-.gn-root .gn-mrow-box { spacing: 9px; }
-.gn-root .gn-ud { width: 8px; height: 8px; border-radius: 4px; }
-.gn-root .gn-unread .gn-ud { background-color: @pen@; }
-.gn-root .gn-from { color: @ink2@; }
-.gn-root .gn-unread .gn-from { color: @ink@; font-weight: 600; }
-.gn-root .gn-subj { color: @ink2@; font-size: 12.5px; }
-.gn-root .gn-unread .gn-subj { color: @ink@; }
-.gn-root .gn-ev { padding: 7px 8px; spacing: 9px; }
-.gn-root .gn-ev-time { width: 88px; color: @ink2@; font-size: 12.5px; font-feature-settings: "tnum"; }
-.gn-root .gn-ev-title { color: @ink@; }
-.gn-root .gn-ev-loc { color: @ink3@; font-size: 12.5px; }
-.gn-root .gn-ev-past .gn-ev-time, .gn-root .gn-ev-past .gn-ev-title { color: @ink3@; }
+.ska-root .ska-sub { padding: 0 2px 4px 8px; spacing: 8px; color: @ink2@; font-size: 12.5px; }
+.ska-root .ska-mrow { padding: 7px 8px; border-radius: 9px; }
+.ska-root .ska-mrow:hover, .ska-root .ska-mrow:focus { background-color: @hover@; }
+.ska-root .ska-mrow-box { spacing: 9px; }
+.ska-root .ska-ud { width: 8px; height: 8px; border-radius: 4px; }
+.ska-root .ska-unread .ska-ud { background-color: @pen@; }
+.ska-root .ska-from { color: @ink2@; }
+.ska-root .ska-unread .ska-from { color: @ink@; font-weight: 600; }
+.ska-root .ska-subj { color: @ink2@; font-size: 12.5px; }
+.ska-root .ska-unread .ska-subj { color: @ink@; }
+.ska-root .ska-ev { padding: 7px 8px; spacing: 9px; }
+.ska-root .ska-ev-time { width: 88px; color: @ink2@; font-size: 12.5px; font-feature-settings: "tnum"; }
+.ska-root .ska-ev-title { color: @ink@; }
+.ska-root .ska-ev-loc { color: @ink3@; font-size: 12.5px; }
+.ska-root .ska-ev-past .ska-ev-time, .ska-root .ska-ev-past .ska-ev-title { color: @ink3@; }
 
 /* ---- Ayarlar ---- */
-.gn-root .gn-set { padding: 4px 10px 14px 10px; spacing: 16px; }
-.gn-root .gn-h3 { font-weight: 600; padding-bottom: 7px; }
-.gn-root .gn-note { color: @ink2@; font-size: 12.5px; padding-top: 7px; }
-.gn-root .gn-seg { padding: 2px; border-radius: 9px; background-color: @hover@; spacing: 2px; }
-.gn-root .gn-seg-b { padding: 5px 4px; border-radius: 7px; color: @ink2@; text-align: center; }
-.gn-root .gn-seg-b:checked, .gn-root .gn-seg-b:checked:hover { background-color: @sheet@; color: @ink@; font-weight: 600; box-shadow: 0 0 0 1px @line@; }
-.gn-root .gn-mf { padding: 0 2px 6px 8px; spacing: 6px; }
-.gn-root .gn-mf .gn-seg-b { font-size: 12.5px; }
-.gn-root .gn-mf-n { font-size: 11.5px; margin-left: 5px; }
-.gn-root .gn-acct { padding: 9px 10px; border: 1px solid @line@; border-radius: 10px; spacing: 10px; margin-bottom: 4px; }
-.gn-root .gn-av { width: 30px; height: 30px; border-radius: 15px; background-color: @hover@; font-weight: 600; text-align: center; }
-.gn-root .gn-acct-id { font-weight: 600; }
-.gn-root .gn-acct-sub { color: @ink2@; font-size: 12.5px; }
-.gn-root .gn-sw-row { padding: 6px 2px; spacing: 10px; }
-.gn-root .gn-sw { width: 32px; height: 16px; padding: 2px; border-radius: 10px; background-color: @ink3@; }
-.gn-root .gn-sw:checked, .gn-root .gn-sw:checked:hover { background-color: @ink@; }
-.gn-root .gn-sw-knob { width: 16px; height: 16px; border-radius: 8px; background-color: @sheet@; }
-.gn-root .gn-sw:focus { box-shadow: 0 0 0 2px @pen@; }
+.ska-root .ska-set { padding: 4px 10px 14px 10px; spacing: 16px; }
+.ska-root .ska-h3 { font-weight: 600; padding-bottom: 7px; }
+.ska-root .ska-note { color: @ink2@; font-size: 12.5px; padding-top: 7px; }
+.ska-root .ska-seg { padding: 2px; border-radius: 9px; background-color: @hover@; spacing: 2px; }
+.ska-root .ska-seg-b { padding: 5px 4px; border-radius: 7px; color: @ink2@; text-align: center; }
+.ska-root .ska-seg-b:checked, .ska-root .ska-seg-b:checked:hover { background-color: @sheet@; color: @ink@; font-weight: 600; box-shadow: 0 0 0 1px @line@; }
+.ska-root .ska-mf { padding: 0 2px 6px 8px; spacing: 6px; }
+.ska-root .ska-mf .ska-seg-b { font-size: 12.5px; }
+.ska-root .ska-mf-n { font-size: 11.5px; margin-left: 5px; }
+.ska-root .ska-acct { padding: 9px 10px; border: 1px solid @line@; border-radius: 10px; spacing: 10px; margin-bottom: 4px; }
+.ska-root .ska-av { width: 30px; height: 30px; border-radius: 15px; background-color: @hover@; font-weight: 600; text-align: center; }
+.ska-root .ska-acct-id { font-weight: 600; }
+.ska-root .ska-acct-sub { color: @ink2@; font-size: 12.5px; }
+.ska-root .ska-sw-row { padding: 6px 2px; spacing: 10px; }
+.ska-root .ska-sw { width: 32px; height: 16px; padding: 2px; border-radius: 10px; background-color: @ink3@; }
+.ska-root .ska-sw:checked, .ska-root .ska-sw:checked:hover { background-color: @ink@; }
+.ska-root .ska-sw-knob { width: 16px; height: 16px; border-radius: 8px; background-color: @sheet@; }
+.ska-root .ska-sw:focus { box-shadow: 0 0 0 2px @pen@; }
 
 /* ---- Asistan ---- */
-.gn-root .gn-chat { padding: 4px 8px 10px 8px; spacing: 8px; min-height: 236px; }
-.gn-root .gn-msg { padding: 7px 11px; border-radius: 13px; max-width: 270px; spacing: 5px; }
-.gn-root .gn-me { background-color: @ink@; color: @sheet@; border-radius: 13px 13px 4px 13px; }
-.gn-root .gn-bot { background-color: @hover@; color: @ink@; border-radius: 13px 13px 13px 4px; }
-.gn-root .gn-typing { padding: 12px; spacing: 4px; }
-.gn-root .gn-tdot { width: 6px; height: 6px; border-radius: 3px; background-color: @ink2@; }
-.gn-root .gn-speak { padding: 0 4px; spacing: 6px; color: @ink2@; font-size: 12.5px; }
-.gn-root .gn-speak-btn { color: @pen@; font-weight: 600; padding: 0 4px; }
-.gn-root .gn-sugs { padding: 0 8px 10px 8px; spacing: 6px; }
-.gn-root .gn-sug-row { spacing: 6px; }
-.gn-root .gn-asst { margin: 0 8px 8px 8px; padding: 5px 5px 5px 12px; border-radius: 14px; background-color: @paper@; border: 1px solid @line@; spacing: 6px; }
-.gn-root .gn-asst.gn-add-focus { border-color: @pen@; }
-.gn-root .gn-mic, .gn-root .gn-send { width: 32px; height: 32px; border-radius: 16px; padding: 0; }
-.gn-root .gn-mic { background-color: @marker@; color: @onmarker@; }
-.gn-root .gn-send { background-color: @ink@; color: @sheet@; }
-.gn-root .gn-listen { margin: 0 8px 8px 8px; padding: 7px 6px 7px 14px; border-radius: 14px; background-color: @marker@; color: @onmarker@; min-height: 30px; spacing: 10px; }
-.gn-root .gn-listen .gn-ib, .gn-root .gn-listen .gn-ib:hover, .gn-root .gn-listen .gn-ib:focus { color: @onmarker@; }
-.gn-root .gn-heard { font-weight: 500; color: @onmarker@; }
-.gn-root .gn-wave { spacing: 3px; height: 20px; }
-.gn-root .gn-wave-bar { width: 3px; height: 20px; border-radius: 2px; background-color: @onmarker@; }
+.ska-root .ska-chat { padding: 4px 8px 10px 8px; spacing: 8px; min-height: 236px; }
+.ska-root .ska-msg { padding: 7px 11px; border-radius: 13px; max-width: 270px; spacing: 5px; }
+.ska-root .ska-me { background-color: @ink@; color: @sheet@; border-radius: 13px 13px 4px 13px; }
+.ska-root .ska-bot { background-color: @hover@; color: @ink@; border-radius: 13px 13px 13px 4px; }
+.ska-root .ska-typing { padding: 12px; spacing: 4px; }
+.ska-root .ska-tdot { width: 6px; height: 6px; border-radius: 3px; background-color: @ink2@; }
+.ska-root .ska-speak { padding: 0 4px; spacing: 6px; color: @ink2@; font-size: 12.5px; }
+.ska-root .ska-speak-btn { color: @pen@; font-weight: 600; padding: 0 4px; }
+.ska-root .ska-sugs { padding: 0 8px 10px 8px; spacing: 6px; }
+.ska-root .ska-sug-row { spacing: 6px; }
+.ska-root .ska-asst { margin: 0 8px 8px 8px; padding: 5px 5px 5px 12px; border-radius: 14px; background-color: @paper@; border: 1px solid @line@; spacing: 6px; }
+.ska-root .ska-asst.ska-add-focus { border-color: @pen@; }
+.ska-root .ska-mic, .ska-root .ska-send { width: 32px; height: 32px; border-radius: 16px; padding: 0; }
+.ska-root .ska-mic { background-color: @marker@; color: @onmarker@; }
+.ska-root .ska-send { background-color: @ink@; color: @sheet@; }
+.ska-root .ska-listen { margin: 0 8px 8px 8px; padding: 7px 6px 7px 14px; border-radius: 14px; background-color: @marker@; color: @onmarker@; min-height: 30px; spacing: 10px; }
+.ska-root .ska-listen .ska-ib, .ska-root .ska-listen .ska-ib:hover, .ska-root .ska-listen .ska-ib:focus { color: @onmarker@; }
+.ska-root .ska-heard { font-weight: 500; color: @onmarker@; }
+.ska-root .ska-wave { spacing: 3px; height: 20px; }
+.ska-root .ska-wave-bar { width: 3px; height: 20px; border-radius: 2px; background-color: @onmarker@; }

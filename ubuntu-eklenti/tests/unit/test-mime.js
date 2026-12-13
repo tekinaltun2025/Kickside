@@ -1,6 +1,6 @@
 import GLib from 'gi://GLib';
 import {test, eq, ok, run} from './harness.js';
-import {decodeWords, parseHeaders, parseFrom, decodeSubject, b64decode} from '../../gorev-not@tekinaltun/lib/mime.js';
+import {decodeWords, parseHeaders, parseFrom, decodeSubject, b64decode} from '../../sidekick-ai@tekinaltun/lib/mime.js';
 
 const enc = s => new TextEncoder().encode(s);
 const b64 = bytes => GLib.base64_encode(bytes);

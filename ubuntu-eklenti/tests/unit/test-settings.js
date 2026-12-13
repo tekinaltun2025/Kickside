@@ -1,6 +1,6 @@
 import {test, eq, ok, run} from './harness.js';
-import * as M from '../../gorev-not@tekinaltun/lib/model.js';
-import {cleanSettings, defaultSettings, resolveTheme, visibleTabs, ensureTab} from '../../gorev-not@tekinaltun/lib/settings.js';
+import * as M from '../../sidekick-ai@tekinaltun/lib/model.js';
+import {cleanSettings, defaultSettings, resolveTheme, visibleTabs, ensureTab} from '../../sidekick-ai@tekinaltun/lib/settings.js';
 
 const DEF = {theme: 'system', showMail: true, showCal: true, voiceReply: true, mailFilter: 'all'};
 

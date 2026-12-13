@@ -3,7 +3,7 @@ import GLib from 'gi://GLib';
 import Soup from 'gi://Soup?version=3.0';
 import {test, eq, ok, run} from './harness.js';
 import {FakeTokens, hangingToken, sleep, until, ACCOUNT} from './helpers.js';
-import {CalendarProvider} from '../../gorev-not@tekinaltun/lib/providers.js';
+import {CalendarProvider} from '../../sidekick-ai@tekinaltun/lib/providers.js';
 
 const NOW = new Date(2026, 11, 12, 11, 40);
 const clock = {t: 0};

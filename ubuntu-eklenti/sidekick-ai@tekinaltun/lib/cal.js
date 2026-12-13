@@ -73,7 +73,7 @@ export async function fetchEvents(opts) {
     const {base = DEFAULT_BASE, token, cancellable = null, timeoutMs = 20000, now = new Date()} = opts;
     const dl = withDeadline(cancellable, timeoutMs);
     const session = new Soup.Session({timeout: Math.ceil(timeoutMs / 1000), idle_timeout: Math.ceil(timeoutMs / 1000),
-        user_agent: 'gorev-not'});
+        user_agent: 'sidekick-ai'});
     const get = async (path, params) => {
         const q = Object.entries(params).map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join('&');
         let msg;

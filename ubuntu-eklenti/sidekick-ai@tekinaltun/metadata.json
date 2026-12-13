@@ -1,6 +1,6 @@
 {
-  "uuid": "gorev-not@tekinaltun",
-  "name": "Sidekick",
+  "uuid": "sidekick-ai@tekinaltun",
+  "name": "Sidekick AI",
   "description": "Tasks, notes, mail, calendar and an assistant in a panel next to the clock. Tasks and notes stay on this computer.",
   "shell-version": ["50"],
   "version": 1

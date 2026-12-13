@@ -12,7 +12,7 @@ export class Launcher {
             this._procs.add(p);
             p.wait_async(null, () => this._procs.delete(p));
         } catch (e) {
-            logError(e, 'Sidekick: Çevrimiçi Hesaplar açılamadı');
+            logError(e, 'Sidekick AI: Çevrimiçi Hesaplar açılamadı');
         }
     }
 
@@ -24,7 +24,7 @@ export class Launcher {
             try {
                 Gio.AppInfo.launch_default_for_uri_finish(res);
             } catch (e) {
-                logError(e, 'Sidekick: bağlantı açılamadı');
+                logError(e, 'Sidekick AI: bağlantı açılamadı');
             }
         });
     }

@@ -3,7 +3,7 @@
 //   backend: {available, send(text) -> Promise<string>}
 //   voice:   {available, start({onPartial, onFinal}), stop() (bitir: onFinal gelir), cancel()}
 //   speaker: {available, speak(text, onDone), stop()}
-export const GREETING = "Hi, I'm Sidekick. Type a message, or press the microphone and speak.";
+export const GREETING = "Hi, I'm Sidekick AI. Type a message, or press the microphone and speak.";
 export const NOT_CONNECTED_REPLY = 'The assistant is not connected yet. Replies will appear here once it is.';
 export const ERROR_REPLY = 'No reply came back. Try again in a moment.';
 export const SUGGESTIONS = ["What's on today?", 'Summarize unread mail', 'Add a report task for 16:00'];

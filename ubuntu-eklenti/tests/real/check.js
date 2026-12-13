@@ -2,9 +2,9 @@
 // YALNIZCA sayılar ve durum adları yazdırır. Belirteç, adres, gönderen, konu, etkinlik başlığı ya da yer ASLA yazdırılmaz.
 import GLib from 'gi://GLib';
 
-import {Accounts} from '../../gorev-not@tekinaltun/ui/accounts.js';
-import {GoaTokens} from '../../gorev-not@tekinaltun/lib/goa-token.js';
-import {CalendarProvider, MailProvider} from '../../gorev-not@tekinaltun/lib/providers.js';
+import {Accounts} from '../../sidekick-ai@tekinaltun/ui/accounts.js';
+import {GoaTokens} from '../../sidekick-ai@tekinaltun/lib/goa-token.js';
+import {CalendarProvider, MailProvider} from '../../sidekick-ai@tekinaltun/lib/providers.js';
 
 const sleep = ms => new Promise(res => GLib.timeout_add(GLib.PRIORITY_DEFAULT, ms, () => {
     res();

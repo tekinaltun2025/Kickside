@@ -2,8 +2,8 @@
 import GLib from 'gi://GLib';
 import {test, eq, ok, run} from './harness.js';
 import {FakeImap, FakeTokens, hangingToken, mailbox, sleep, until, ACCOUNT} from './helpers.js';
-import {MailProvider} from '../../gorev-not@tekinaltun/lib/providers.js';
-import {filterMail} from '../../gorev-not@tekinaltun/lib/feeds.js';
+import {MailProvider} from '../../sidekick-ai@tekinaltun/lib/providers.js';
+import {filterMail} from '../../sidekick-ai@tekinaltun/lib/feeds.js';
 
 const clock = {t: 0};
 function mk(server, {tokens = new FakeTokens(), account = ACCOUNT, timeoutMs = 5000, enabled} = {}) {

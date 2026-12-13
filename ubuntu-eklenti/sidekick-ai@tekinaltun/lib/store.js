@@ -1,10 +1,10 @@
-// Tek JSON dosyası: ~/.local/share/gorev-not/data.json. Atomik yazar, bozuk dosyayı yedekler.
+// Tek JSON dosyası: ~/.local/share/sidekick-ai/data.json. Atomik yazar, bozuk dosyayı yedekler.
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import {emptyData, sanitize} from './model.js';
 
 export class Store {
-    constructor(dir = GLib.build_filenamev([GLib.get_user_data_dir(), 'gorev-not'])) {
+    constructor(dir = GLib.build_filenamev([GLib.get_user_data_dir(), 'sidekick-ai'])) {
         this.dir = dir;
         this.path = GLib.build_filenamev([dir, 'data.json']);
     }

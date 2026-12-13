@@ -3,11 +3,11 @@
 # Gerçek oturuma dokunmaz: geçici HOME, ayrı dbus oturumu, ayrı XDG_RUNTIME_DIR, bellek sınırı.
 set -u
 HERE="$(cd "$(dirname "$0")" && pwd)"
-EXT_SRC="$(cd "$HERE/../../gorev-not@tekinaltun" && pwd)"
+EXT_SRC="$(cd "$HERE/../../sidekick-ai@tekinaltun" && pwd)"
 OUT="${1:?çıktı klasörü ver}"
 mkdir -p "$OUT" && OUT="$(cd "$OUT" && pwd)"
 
-R=/run/user/$(id -u)/gn-test            # kısa olmalı: Wayland soket yolu sınırı 108 bayt
+R=/run/user/$(id -u)/ska-test            # kısa olmalı: Wayland soket yolu sınırı 108 bayt
 H="$OUT/home"
 cleanup() { rm -rf "$R"; }
 trap cleanup EXIT
@@ -15,7 +15,7 @@ trap cleanup EXIT
 rm -rf "$R" "$H" "$OUT/results.json" "$OUT/shell.log" "$OUT"/*.png
 mkdir -p "$R" && chmod 700 "$R"
 mkdir -p "$H/.local/share/gnome-shell/extensions" "$H/.config" "$H/.cache"
-cp -r "$EXT_SRC" "$H/.local/share/gnome-shell/extensions/gorev-not@tekinaltun"
+cp -r "$EXT_SRC" "$H/.local/share/gnome-shell/extensions/sidekick-ai@tekinaltun"
 cp -r "$HERE/driver@test" "$H/.local/share/gnome-shell/extensions/driver@test"
 
 export GN_TEST_OUT="$OUT"
@@ -43,7 +43,7 @@ systemd-run --user --scope -q -p MemoryMax=3G -p MemorySwapMax=0 -- \
       sleep 0.5
     done
     sleep 1
-    gnome-extensions enable gorev-not@tekinaltun
+    gnome-extensions enable sidekick-ai@tekinaltun
     gnome-extensions enable driver@test
     wait $shell
     rc=$?
@@ -70,8 +70,8 @@ log = open(f"{out}/shell.log", errors="replace").read().splitlines()
 bad = []
 for i, line in enumerate(log):
     ctx = "\n".join(log[i:i+12])
-    if re.search(r"JS ERROR|JS LOG: .*(Exception|Error)|Extension .*(error|Error)|Error in extension|gorev-not.*(rror|xception)", line) \
-       and re.search(r"gorev-not@tekinaltun|driver@test", ctx):
+    if re.search(r"JS ERROR|JS LOG: .*(Exception|Error)|Extension .*(error|Error)|Error in extension|sidekick-ai.*(rror|xception)", line) \
+       and re.search(r"sidekick-ai@tekinaltun|driver@test", ctx):
         bad.append(line)
 for b in bad[:10]: print("  LOG HATASI:", b)
 if bad: fail.append("kabuk günlüğünde eklenti hatası")

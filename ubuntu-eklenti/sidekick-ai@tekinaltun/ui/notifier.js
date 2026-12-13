@@ -12,7 +12,7 @@ export class Notifier {
     _ensureSource() {
         if (!this._source) {
             this._source = new MessageTray.Source({
-                title: 'Sidekick',
+                title: 'Sidekick AI',
                 icon: this._icon,
                 policy: new MessageTray.NotificationGenericPolicy(),
             });

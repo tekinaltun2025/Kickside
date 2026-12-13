@@ -1,5 +1,5 @@
 import {test, eq, run} from './harness.js';
-import {mailTimeLabel, unreadCount, unreadTotal, filterMail, mailEmptyText, buildAgenda} from '../../gorev-not@tekinaltun/lib/feeds.js';
+import {mailTimeLabel, unreadCount, unreadTotal, filterMail, mailEmptyText, buildAgenda} from '../../sidekick-ai@tekinaltun/lib/feeds.js';
 
 const NOW = new Date(2026, 11, 12, 11, 40); // Saturday, Dec 12 2026 11:40
 const iso = (d, h = 0, m = 0, y = 2026, mo = 11) => new Date(y, mo, d, h, m).toISOString();

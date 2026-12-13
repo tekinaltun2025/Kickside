@@ -1,5 +1,5 @@
 import {test, eq, run} from './harness.js';
-import {parseQuick} from '../../gorev-not@tekinaltun/lib/parse.js';
+import {parseQuick} from '../../sidekick-ai@tekinaltun/lib/parse.js';
 
 test('saat, etiket ve yarın birlikte', () => {
     eq(parseQuick('Rapor 16:00 #iş yarın'), {title: 'Rapor', time: '16:00', tag: 'iş', dayOffset: 1});

@@ -55,23 +55,23 @@ export class Popup {
         this._renderTimer = 0;
         this._focusId = 0;
 
-        this.actor = new St.BoxLayout({vertical: true, style_class: 'gn-root', name: 'gn-root'});
+        this.actor = new St.BoxLayout({vertical: true, style_class: 'ska-root', name: 'ska-root'});
 
-        this._head = new St.BoxLayout({style_class: 'gn-head', name: 'gn-head'});
+        this._head = new St.BoxLayout({style_class: 'ska-head', name: 'ska-head'});
         this.actor.add_child(this._head);
 
-        this._addRow = new St.BoxLayout({style_class: 'gn-add', name: 'gn-addrow'});
+        this._addRow = new St.BoxLayout({style_class: 'ska-add', name: 'ska-addrow'});
         this._addIcon = icon('list-add-symbolic');
-        this._entry = new St.Entry({style_class: 'gn-entry', name: 'gn-entry', x_expand: true, can_focus: true});
-        this._modeBtn = new St.Button({style_class: 'gn-ib', name: 'gn-mode', can_focus: true, toggle_mode: false,
+        this._entry = new St.Entry({style_class: 'ska-entry', name: 'ska-entry', x_expand: true, can_focus: true});
+        this._modeBtn = new St.Button({style_class: 'ska-ib', name: 'ska-mode', can_focus: true, toggle_mode: false,
             child: icon('edit-find-symbolic'), accessible_name: 'Search'});
         this._addRow.add_child(this._addIcon);
         this._addRow.add_child(this._entry);
         this._addRow.add_child(this._modeBtn);
         this.actor.add_child(this._addRow);
 
-        this._list = new St.BoxLayout({vertical: true, style_class: 'gn-list', name: 'gn-list', x_expand: true});
-        this._scroll = new St.ScrollView({style_class: 'gn-scroll', name: 'gn-scroll', overlay_scrollbars: true,
+        this._list = new St.BoxLayout({vertical: true, style_class: 'ska-list', name: 'ska-list', x_expand: true});
+        this._scroll = new St.ScrollView({style_class: 'ska-scroll', name: 'ska-scroll', overlay_scrollbars: true,
             hscrollbar_policy: St.PolicyType.NEVER, vscrollbar_policy: St.PolicyType.AUTOMATIC});
         this._scroll.set_child(this._list);
         this.actor.add_child(this._scroll);
@@ -93,9 +93,9 @@ export class Popup {
                 this._renderList();
         };
 
-        this._snackBox = new St.BoxLayout({style_class: 'gn-snack', name: 'gn-snack', visible: false});
+        this._snackBox = new St.BoxLayout({style_class: 'ska-snack', name: 'ska-snack', visible: false});
         this._snackLabel = new St.Label({y_align: Clutter.ActorAlign.CENTER, x_expand: true});
-        this._snackBtn = new St.Button({label: 'Undo', style_class: 'gn-snack-btn', name: 'gn-undo', can_focus: true});
+        this._snackBtn = new St.Button({label: 'Undo', style_class: 'ska-snack-btn', name: 'ska-undo', can_focus: true});
         this._snackBox.add_child(this._snackLabel);
         this._snackBox.add_child(this._snackBtn);
         this.actor.add_child(this._snackBox);
@@ -106,8 +106,8 @@ export class Popup {
             if (this._mode === 'search')
                 this._renderList();
         });
-        ct.connect('key-focus-in', () => this._addRow.add_style_class_name('gn-add-focus'));
-        ct.connect('key-focus-out', () => this._addRow.remove_style_class_name('gn-add-focus'));
+        ct.connect('key-focus-in', () => this._addRow.add_style_class_name('ska-add-focus'));
+        ct.connect('key-focus-out', () => this._addRow.remove_style_class_name('ska-add-focus'));
         this._modeBtn.connect('clicked', () => {
             this._mode = this._mode === 'search' ? 'add' : 'search';
             this._entry.set_text('');
@@ -290,8 +290,8 @@ export class Popup {
     _renderHead() {
         this._head.destroy_all_children();
         if (this._settingsOpen) {
-            const back = new St.Button({style_class: 'gn-back', name: 'gn-back', can_focus: true});
-            const bb = new St.BoxLayout({style_class: 'gn-back-box'});
+            const back = new St.Button({style_class: 'ska-back', name: 'ska-back', can_focus: true});
+            const bb = new St.BoxLayout({style_class: 'ska-back-box'});
             bb.add_child(icon('go-previous-symbolic'));
             bb.add_child(new St.Label({text: 'Settings', y_align: Clutter.ActorAlign.CENTER}));
             back.set_child(bb);
@@ -300,17 +300,17 @@ export class Popup {
             return;
         }
         if (this._noteOpen) {
-            const back = new St.Button({style_class: 'gn-back', name: 'gn-back', can_focus: true});
-            const bb = new St.BoxLayout({style_class: 'gn-back-box'});
+            const back = new St.Button({style_class: 'ska-back', name: 'ska-back', can_focus: true});
+            const bb = new St.BoxLayout({style_class: 'ska-back-box'});
             bb.add_child(icon('go-previous-symbolic'));
             bb.add_child(new St.Label({text: 'Notes', y_align: Clutter.ActorAlign.CENTER}));
             back.set_child(bb);
             back.connect('clicked', () => this.handleEscape());
 
-            const del = new St.Button({style_class: 'gn-ib', name: 'gn-note-del', can_focus: true,
+            const del = new St.Button({style_class: 'ska-ib', name: 'ska-note-del', can_focus: true,
                 child: icon('user-trash-symbolic'), accessible_name: 'Delete note'});
             del.connect('clicked', () => this._deleteNote());
-            const edit = new St.Button({style_class: 'gn-ib', name: 'gn-note-edit', can_focus: true,
+            const edit = new St.Button({style_class: 'ska-ib', name: 'ska-note-edit', can_focus: true,
                 child: icon('document-edit-symbolic'), accessible_name: 'Edit', checked: this._noteEdit});
             edit.connect('clicked', () => {
                 this._noteEdit = !this._noteEdit;
@@ -334,11 +334,11 @@ export class Popup {
                 p.onChange = () => this._providerChanged(kind);
         }
         for (const {key, title} of visibleTabs(this._settings)) {
-            const b = new St.Button({style_class: `gn-tab${this._tab === key ? ' gn-tab-on' : ''}`, name: `gn-tab-${key}`, can_focus: true});
+            const b = new St.Button({style_class: `ska-tab${this._tab === key ? ' ska-tab-on' : ''}`, name: `ska-tab-${key}`, can_focus: true});
             const box = new St.BoxLayout();
             box.add_child(new St.Label({text: title, y_align: Clutter.ActorAlign.CENTER}));
             if (counts[key] > 0)
-                box.add_child(new St.Label({text: counts[key] > 99 ? '99+' : String(counts[key]), style_class: 'gn-tab-small', name: `gn-count-${key}`, y_align: Clutter.ActorAlign.CENTER}));
+                box.add_child(new St.Label({text: counts[key] > 99 ? '99+' : String(counts[key]), style_class: 'ska-tab-small', name: `ska-count-${key}`, y_align: Clutter.ActorAlign.CENTER}));
             b.set_child(box);
             b.connect('clicked', () => {
                 if (this._tab !== key)
@@ -353,7 +353,7 @@ export class Popup {
             this._head.add_child(b);
         }
         this._head.add_child(new St.Widget({x_expand: true}));
-        const gear = new St.Button({style_class: 'gn-ib', name: 'gn-settings-btn', can_focus: true,
+        const gear = new St.Button({style_class: 'ska-ib', name: 'ska-settings-btn', can_focus: true,
             child: icon('emblem-system-symbolic'), accessible_name: 'Settings'});
         gear.connect('clicked', () => this._openSettings());
         this._head.add_child(gear);
@@ -447,7 +447,7 @@ export class Popup {
     }
 
     _empty(text) {
-        this._list.add_child(new St.Label({text, style_class: 'gn-empty', name: 'gn-empty'}));
+        this._list.add_child(new St.Label({text, style_class: 'ska-empty', name: 'ska-empty'}));
     }
 
     _renderTasks() {
@@ -456,7 +456,7 @@ export class Popup {
         const view = M.buildView(this._data, now, q);
 
         for (const g of view.groups) {
-            this._list.add_child(new St.Label({text: g.label, style_class: `gn-grp${g.late ? ' gn-grp-late' : ''}`}));
+            this._list.add_child(new St.Label({text: g.label, style_class: `ska-grp${g.late ? ' ska-grp-late' : ''}`}));
             const rows = new St.BoxLayout({vertical: true, x_expand: true});
             g.tasks.forEach((t, i) => {
                 if (i === g.nowBefore)
@@ -469,9 +469,9 @@ export class Popup {
             this._empty(q ? 'No matching tasks. Try another word.' : 'No open tasks. Type in the box and press Enter.');
 
         if (view.done.length) {
-            const more = new St.Button({style_class: 'gn-more', name: 'gn-more', can_focus: true, x_align: Clutter.ActorAlign.START});
-            const mb = new St.BoxLayout({style_class: 'gn-more-box'});
-            const chev = icon('pan-down-symbolic', 'gn-ic-s');
+            const more = new St.Button({style_class: 'ska-more', name: 'ska-more', can_focus: true, x_align: Clutter.ActorAlign.START});
+            const mb = new St.BoxLayout({style_class: 'ska-more-box'});
+            const chev = icon('pan-down-symbolic', 'ska-ic-s');
             chev.set_pivot_point(0.5, 0.5);
             chev.rotation_angle_z = this._showDone ? 180 : 0;
             mb.add_child(chev);
@@ -494,15 +494,15 @@ export class Popup {
     _addTaskRow(parent, t, late) {
         const open = this._exp === t.id;
         const row = new St.Button({
-            style_class: `gn-row${t.done ? ' gn-done' : ''}${open ? ' gn-row-open' : ''}${late && !t.done ? ' gn-late' : ''}`,
-            name: `gn-row-${t.id}`, can_focus: true, x_expand: true, x_align: Clutter.ActorAlign.FILL,
+            style_class: `ska-row${t.done ? ' ska-done' : ''}${open ? ' ska-row-open' : ''}${late && !t.done ? ' ska-late' : ''}`,
+            name: `ska-row-${t.id}`, can_focus: true, x_expand: true, x_align: Clutter.ActorAlign.FILL,
         });
-        const box = new St.BoxLayout({style_class: 'gn-row-box', x_expand: true});
+        const box = new St.BoxLayout({style_class: 'ska-row-box', x_expand: true});
         row.set_child(box);
 
-        const chk = new St.Button({style_class: `gn-chk${t.done ? ' gn-chk-on' : ''}`, name: `gn-chk-${t.id}`,
+        const chk = new St.Button({style_class: `ska-chk${t.done ? ' ska-chk-on' : ''}`, name: `ska-chk-${t.id}`,
             can_focus: true, y_align: Clutter.ActorAlign.CENTER, accessible_name: `Completed: ${t.title}`});
-        const tick = icon('object-select-symbolic', 'gn-ic-s');
+        const tick = icon('object-select-symbolic', 'ska-ic-s');
         tick.opacity = t.done ? 255 : 0;
         chk.set_child(tick);
         chk.connect('clicked', () => {
@@ -511,8 +511,8 @@ export class Popup {
                 return;
             if (this._exp === t.id)
                 this._exp = null;
-            row.set_style_class_name(`gn-row${upd.done ? ' gn-done' : ''}`);
-            chk.set_style_class_name(`gn-chk${upd.done ? ' gn-chk-on' : ''}`);
+            row.set_style_class_name(`ska-row${upd.done ? ' ska-done' : ''}`);
+            chk.set_style_class_name(`ska-chk${upd.done ? ' ska-chk-on' : ''}`);
             tick.opacity = upd.done ? 255 : 0;
             this._mutated();
             this._renderHead();
@@ -520,14 +520,14 @@ export class Popup {
         });
         box.add_child(chk);
 
-        box.add_child(wrapLabel(new St.Label({text: t.title, style_class: 'gn-title', x_expand: true, y_align: Clutter.ActorAlign.CENTER})));
+        box.add_child(wrapLabel(new St.Label({text: t.title, style_class: 'ska-title', x_expand: true, y_align: Clutter.ActorAlign.CENTER})));
 
-        const side = new St.BoxLayout({style_class: 'gn-side', y_align: Clutter.ActorAlign.CENTER});
+        const side = new St.BoxLayout({style_class: 'ska-side', y_align: Clutter.ActorAlign.CENTER});
         if (t.remind && !t.done)
-            side.add_child(icon('alarm-symbolic', 'gn-ic-s'));
+            side.add_child(icon('alarm-symbolic', 'ska-ic-s'));
         if (t.tag)
-            side.add_child(new St.Widget({style_class: `gn-dot gn-tag-${tagIndex(t.tag)}`, y_align: Clutter.ActorAlign.CENTER}));
-        side.add_child(new St.Label({text: t.time || '', style_class: 'gn-time', y_align: Clutter.ActorAlign.CENTER}));
+            side.add_child(new St.Widget({style_class: `ska-dot ska-tag-${tagIndex(t.tag)}`, y_align: Clutter.ActorAlign.CENTER}));
+        side.add_child(new St.Label({text: t.time || '', style_class: 'ska-time', y_align: Clutter.ActorAlign.CENTER}));
         box.add_child(side);
 
         row.connect('clicked', () => {
@@ -540,10 +540,10 @@ export class Popup {
     }
 
     _chip(label, iconName, checked, name, onClick) {
-        const b = new St.Button({style_class: 'gn-chip', name, can_focus: true, checked});
-        const box = new St.BoxLayout({style_class: 'gn-chip-box'});
+        const b = new St.Button({style_class: 'ska-chip', name, can_focus: true, checked});
+        const box = new St.BoxLayout({style_class: 'ska-chip-box'});
         if (iconName)
-            box.add_child(icon(iconName, 'gn-ic-s'));
+            box.add_child(icon(iconName, 'ska-ic-s'));
         if (label)
             box.add_child(new St.Label({text: label, y_align: Clutter.ActorAlign.CENTER}));
         b.set_child(box);
@@ -553,10 +553,10 @@ export class Popup {
 
     _expPanel(t) {
         const today = M.dateStr(this._host.now());
-        const panel = new St.BoxLayout({vertical: true, style_class: 'gn-exp', name: 'gn-exp', x_expand: true});
+        const panel = new St.BoxLayout({vertical: true, style_class: 'ska-exp', name: 'ska-exp', x_expand: true});
 
-        const l1 = new St.BoxLayout({style_class: 'gn-exp-line'});
-        const tmi = new St.Entry({style_class: 'gn-tmi', name: 'gn-time', hint_text: 'HH:MM', text: t.time, can_focus: true,
+        const l1 = new St.BoxLayout({style_class: 'ska-exp-line'});
+        const tmi = new St.Entry({style_class: 'ska-tmi', name: 'ska-time', hint_text: 'HH:MM', text: t.time, can_focus: true,
             accessible_name: 'Time'});
         tmi.clutter_text.connect('activate', () => {
             if (M.setTime(this._data, t.id, tmi.get_text())) {
@@ -567,28 +567,28 @@ export class Popup {
             }
         });
         l1.add_child(tmi);
-        l1.add_child(this._chip('Today', null, t.date <= today, 'gn-day-today', () => {
+        l1.add_child(this._chip('Today', null, t.date <= today, 'ska-day-today', () => {
             M.setDay(this._data, t.id, 'today', this._host.now());
             this._mutated();
             this._render();
         }));
-        l1.add_child(this._chip('Tomorrow', null, M.dayDiff(t.date, today) === 1, 'gn-day-tomorrow', () => {
+        l1.add_child(this._chip('Tomorrow', null, M.dayDiff(t.date, today) === 1, 'ska-day-tomorrow', () => {
             M.setDay(this._data, t.id, 'tomorrow', this._host.now());
             this._mutated();
             this._render();
         }));
-        l1.add_child(this._chip('Remind', 'alarm-symbolic', t.remind, 'gn-remind', () => {
+        l1.add_child(this._chip('Remind', 'alarm-symbolic', t.remind, 'ska-remind', () => {
             M.toggleRemind(this._data, t.id);
             this._mutated();
             this._render();
         }));
         panel.add_child(l1);
 
-        const l2 = new St.BoxLayout({style_class: 'gn-exp-line'});
+        const l2 = new St.BoxLayout({style_class: 'ska-exp-line'});
         if (t.tag)
-            l2.add_child(new St.Label({text: `#${t.tag}`, style_class: 'gn-tagtext', y_align: Clutter.ActorAlign.CENTER}));
+            l2.add_child(new St.Label({text: `#${t.tag}`, style_class: 'ska-tagtext', y_align: Clutter.ActorAlign.CENTER}));
         l2.add_child(new St.Widget({x_expand: true}));
-        const del = this._chip('', 'user-trash-symbolic', false, 'gn-task-del', () => {
+        const del = this._chip('', 'user-trash-symbolic', false, 'ska-task-del', () => {
             const rec = M.deleteTask(this._data, t.id);
             if (!rec)
                 return;
@@ -600,7 +600,7 @@ export class Popup {
                 this._mutated();
             });
         });
-        del.add_style_class_name('gn-chip-del');
+        del.add_style_class_name('ska-chip-del');
         del.accessible_name = 'Delete task';
         l2.add_child(del);
         panel.add_child(l2);
@@ -611,14 +611,14 @@ export class Popup {
         const q = this._query();
         const notes = M.visibleNotes(this._data, q);
         for (const n of notes) {
-            const b = new St.Button({style_class: 'gn-nitem', name: `gn-note-${n.id}`, can_focus: true, x_expand: true, x_align: Clutter.ActorAlign.FILL});
+            const b = new St.Button({style_class: 'ska-nitem', name: `ska-note-${n.id}`, can_focus: true, x_expand: true, x_align: Clutter.ActorAlign.FILL});
             const box = new St.BoxLayout({vertical: true, x_expand: true});
-            const title = new St.Label({text: M.noteTitle(n), style_class: 'gn-nitem-t'});
+            const title = new St.Label({text: M.noteTitle(n), style_class: 'ska-nitem-t'});
             title.clutter_text.ellipsize = Pango.EllipsizeMode.END;
             box.add_child(title);
             const line = M.noteLine(n);
             if (line) {
-                const l = new St.Label({text: line, style_class: 'gn-nitem-l'});
+                const l = new St.Label({text: line, style_class: 'ska-nitem-l'});
                 l.clutter_text.ellipsize = Pango.EllipsizeMode.END;
                 box.add_child(l);
             }
@@ -642,7 +642,7 @@ export class Popup {
             return;
         }
         if (this._noteEdit) {
-            const src = new St.Entry({style_class: 'gn-src', name: 'gn-note-src', x_expand: true, can_focus: true,
+            const src = new St.Entry({style_class: 'ska-src', name: 'ska-note-src', x_expand: true, can_focus: true,
                 accessible_name: 'Note text, Markdown'});
             const ct = src.clutter_text;
             ct.single_line_mode = false;
@@ -658,24 +658,24 @@ export class Popup {
             src.grab_key_focus();
             return;
         }
-        const prev = new St.BoxLayout({vertical: true, style_class: 'gn-prev', name: 'gn-prev', x_expand: true});
+        const prev = new St.BoxLayout({vertical: true, style_class: 'ska-prev', name: 'ska-prev', x_expand: true});
         for (const b of parseMarkdown(n.body)) {
             if (b.type === 'h1' || b.type === 'h2' || b.type === 'p') {
-                prev.add_child(markupLabel(b.markup, `gn-${b.type}`));
+                prev.add_child(markupLabel(b.markup, `ska-${b.type}`));
             } else if (b.type === 'li') {
-                const row = new St.BoxLayout({style_class: 'gn-li'});
+                const row = new St.BoxLayout({style_class: 'ska-li'});
                 row.add_child(new St.Label({text: '•', y_align: Clutter.ActorAlign.START}));
-                row.add_child(markupLabel(b.markup, 'gn-li-t'));
+                row.add_child(markupLabel(b.markup, 'ska-li-t'));
                 prev.add_child(row);
             } else {
-                const btn = new St.Button({style_class: `gn-ck${b.checked ? ' gn-ck-on' : ''}`, name: `gn-ck-${b.index}`,
+                const btn = new St.Button({style_class: `ska-ck${b.checked ? ' ska-ck-on' : ''}`, name: `ska-ck-${b.index}`,
                     can_focus: true, x_expand: true, x_align: Clutter.ActorAlign.FILL});
-                const row = new St.BoxLayout({style_class: 'gn-ck-row', x_expand: true});
-                const box = new St.Bin({style_class: 'gn-ck-box', y_align: Clutter.ActorAlign.START});
+                const row = new St.BoxLayout({style_class: 'ska-ck-row', x_expand: true});
+                const box = new St.Bin({style_class: 'ska-ck-box', y_align: Clutter.ActorAlign.START});
                 if (b.checked)
-                    box.set_child(icon('object-select-symbolic', 'gn-ic-s'));
+                    box.set_child(icon('object-select-symbolic', 'ska-ic-s'));
                 row.add_child(box);
-                row.add_child(markupLabel(b.checked ? `<s>${b.markup}</s>` : b.markup, 'gn-ck-t'));
+                row.add_child(markupLabel(b.checked ? `<s>${b.markup}</s>` : b.markup, 'ska-ck-t'));
                 btn.set_child(row);
                 btn.connect('clicked', () => {
                     M.toggleNoteCheckbox(this._data, n.id, b.index, this._host.now());

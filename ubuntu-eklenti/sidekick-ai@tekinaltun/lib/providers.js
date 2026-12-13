@@ -117,7 +117,7 @@ class FeedProvider {
         this._lastAttempt = this._now();
         this._cancellable = new Gio.Cancellable();
         this._emit();
-        this._run(this._cancellable).catch(e => log(`gorev-not: ${this._kind} yenileme beklenmedik hata: ${e?.name}`));
+        this._run(this._cancellable).catch(e => log(`sidekick-ai: ${this._kind} yenileme beklenmedik hata: ${e?.name}`));
     }
 
     async _attempt(a, c, ensure) {
@@ -153,7 +153,7 @@ class FeedProvider {
     }
 
     _fail(cls) {
-        log(`gorev-not: ${this._kind} yenileme başarısız: ${cls}`);
+        log(`sidekick-ai: ${this._kind} yenileme başarısız: ${cls}`);
         this.errorClass = cls;
         this._action = 'retry';
         const s = this._service === 'Mail' ? 'Gmail' : 'Google Calendar';

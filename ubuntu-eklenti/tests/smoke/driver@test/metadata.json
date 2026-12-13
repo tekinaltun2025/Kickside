@@ -1,7 +1,7 @@
 {
   "uuid": "driver@test",
-  "name": "Görev ve Not sınama sürücüsü",
-  "description": "Yalnızca sınama için: Görev ve Not eklentisinin arayüzünü sürer. Kurulum betiğine dahil değildir.",
+  "name": "Sidekick AI sınama sürücüsü",
+  "description": "Yalnızca sınama için: Sidekick AI eklentisinin arayüzünü sürer. Kurulum betiğine dahil değildir.",
   "shell-version": ["50"],
   "version": 1
 }

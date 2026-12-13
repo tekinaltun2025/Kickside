@@ -34,7 +34,7 @@ export class App {
             this._recovered = r.recovered;
         } catch (e) {
             // Bozuk dosya yedeklenemedi: üzerine yazmamak için bu oturumda kaydetme.
-            logError(e, 'Sidekick: veri yüklenemedi');
+            logError(e, 'Sidekick AI: veri yüklenemedi');
             this._data = M.emptyData();
             this._canSave = false;
         }
@@ -54,8 +54,8 @@ export class App {
         });
 
         this.indicator = new Indicator(`${extension.path}/icons/sidekick-symbolic.svg`);
-        this.indicator.menu.box.add_style_class_name('gn-menu-box');
-        this.indicator.menu.actor.add_style_class_name('gn-bp');
+        this.indicator.menu.box.add_style_class_name('ska-menu-box');
+        this.indicator.menu.actor.add_style_class_name('ska-bp');
         this.popup = new Popup({
             data: () => this._data,
             save: () => this.save(),
@@ -112,7 +112,7 @@ export class App {
             this._firstTickId = 0;
             if (this._recovered) {
                 this._recovered = false;
-                this._notifier.info('Sidekick: data file could not be read',
+                this._notifier.info('Sidekick AI: data file could not be read',
                     'The old file was kept as data.json.bozuk. The list started empty.');
             }
             this.tick();
@@ -136,7 +136,7 @@ export class App {
         try {
             this._store.save(this._data);
         } catch (e) {
-            logError(e, 'Sidekick: kayıt başarısız');
+            logError(e, 'Sidekick AI: kayıt başarısız');
         }
     }
 
@@ -185,8 +185,8 @@ export class App {
     _applyScheme() {
         const dark = resolveTheme(this._data.settings.theme, this._settings.get_string('color-scheme') === 'prefer-dark') === 'dark';
         for (const a of [this.popup.actor, this.indicator.menu.actor]) {
-            a.remove_style_class_name(dark ? 'gn-light' : 'gn-dark');
-            a.add_style_class_name(dark ? 'gn-dark' : 'gn-light');
+            a.remove_style_class_name(dark ? 'ska-light' : 'ska-dark');
+            a.add_style_class_name(dark ? 'ska-dark' : 'ska-light');
         }
     }
 

@@ -1,0 +1,321 @@
+/* Otomatik üretildi: tools/gen-css.py ile tools/stylesheet.tpl.css'den. Elle düzenleme. */
+
+/* ska-light */
+.ska-bp.ska-light {
+  -arrow-background-color: #FFFFFF;
+  -arrow-border-color: #DCE2E0;
+  -arrow-border-width: 1px;
+  -arrow-border-radius: 16px;
+}
+.ska-menu-box.popup-menu-content { padding: 0; margin: 0; background-color: transparent; border: 0; box-shadow: none; }
+
+.ska-root.ska-light { width: 356px; background-color: #FFFFFF; color: #15232B; border-radius: 16px; font-size: 13.5px; }
+
+.ska-root.ska-light .ska-head { padding: 8px 6px 6px 8px; spacing: 0; }
+.ska-root.ska-light .ska-tab { padding: 5px 5px; font-size: 13px; border-radius: 8px; color: #55656D; font-weight: 500; }
+.ska-root.ska-light .ska-tab:hover, .ska-root.ska-light .ska-tab:focus { background-color: #EBEFED; color: #15232B; }
+.ska-root.ska-light .ska-tab-on, .ska-root.ska-light .ska-tab-on:hover, .ska-root.ska-light .ska-tab-on:focus { background-color: #FFD84A; color: #15232B; font-weight: 600; border-radius: 4px 10px 5px 9px; }
+.ska-root.ska-light .ska-tab-small { font-size: 12px; color: #8A979C; padding-left: 3px; }
+.ska-root.ska-light .ska-tab-on .ska-tab-small { color: #15232B; }
+.ska-root.ska-light .ska-ib { width: 28px; height: 28px; border-radius: 8px; color: #8A979C; }
+.ska-root.ska-light .ska-ib:hover, .ska-root.ska-light .ska-ib:focus { background-color: #EBEFED; color: #15232B; }
+.ska-root.ska-light .ska-ib:checked { background-color: #EBEFED; color: #15232B; }
+.ska-root.ska-light .ska-back { padding: 5px 10px 5px 4px; border-radius: 8px; font-weight: 600; color: #15232B; spacing: 4px; }
+.ska-root.ska-light .ska-back:hover, .ska-root.ska-light .ska-back:focus { background-color: #EBEFED; }
+.ska-root.ska-light .ska-back-box, .ska-root.ska-light .ska-more-box { spacing: 4px; }
+.ska-root.ska-light .ska-chip-box { spacing: 5px; }
+.ska-root.ska-light .ska-ck-row { spacing: 9px; }
+.ska-root.ska-light .ska-ic { icon-size: 16px; }
+.ska-root.ska-light .ska-ic-s { icon-size: 14px; }
+
+.ska-root.ska-light .ska-add { margin: 2px 8px 6px 8px; padding: 3px 4px 3px 10px; border-radius: 10px; background-color: #F1F4F3; border: 1px solid #DCE2E0; color: #8A979C; spacing: 8px; }
+.ska-root.ska-light .ska-add-focus { border-color: #1E4FD6; }
+.ska-root.ska-light .ska-entry { background-color: transparent; border: 0; box-shadow: none; padding: 4px 0; color: #15232B; caret-color: #15232B; selection-background-color: #FFD84A; selected-color: #15232B; }
+.ska-root.ska-light StEntry StLabel.hint-text, .ska-root.ska-light StEntry .hint-text { color: #8A979C; }
+
+.ska-root.ska-light .ska-scroll { min-height: 140px; max-height: 480px; }
+.ska-root.ska-light .ska-list { padding: 0 6px 8px 6px; }
+.ska-root.ska-light .ska-grp { font-weight: 600; font-size: 12px; color: #8A979C; padding: 8px 8px 2px 8px; }
+.ska-root.ska-light .ska-grp-late { color: #C4362C; }
+.ska-root.ska-light .ska-row { padding: 7px 8px; border-radius: 9px; }
+.ska-root.ska-light .ska-row:hover, .ska-root.ska-light .ska-row:focus { background-color: #EBEFED; }
+.ska-root.ska-light .ska-row-open, .ska-root.ska-light .ska-row-open:hover { background-color: #EBEFED; border-radius: 9px 9px 0 0; }
+.ska-root.ska-light .ska-row-box { spacing: 9px; }
+.ska-root.ska-light .ska-chk { width: 17px; height: 17px; border: 1.5px solid #8A979C; border-radius: 6px; color: #FFFFFF; padding: 0; }
+.ska-root.ska-light .ska-chk:hover, .ska-root.ska-light .ska-chk:focus { border-color: #15232B; }
+.ska-root.ska-light .ska-chk-on, .ska-root.ska-light .ska-chk-on:hover, .ska-root.ska-light .ska-chk-on:focus { background-color: #15232B; border-color: #15232B; }
+.ska-root.ska-light .ska-chk StIcon { icon-size: 14px; }
+.ska-root.ska-light .ska-title { color: #15232B; }
+.ska-root.ska-light .ska-done .ska-title { color: #8A979C; text-decoration: line-through; }
+.ska-root.ska-light .ska-side { spacing: 7px; color: #8A979C; font-size: 12.5px; }
+.ska-root.ska-light .ska-time { color: #8A979C; font-size: 12.5px; font-feature-settings: "tnum"; }
+.ska-root.ska-light .ska-late .ska-time { color: #C4362C; font-weight: 600; }
+.ska-root.ska-light .ska-dot { width: 8px; height: 8px; border-radius: 4px; }
+.ska-root.ska-light .ska-tag-0 { background-color: #2F6FE4; }
+.ska-root.ska-light .ska-tag-1 { background-color: #2E9B6B; }
+.ska-root.ska-light .ska-tag-2 { background-color: #8B55D9; }
+.ska-root.ska-light .ska-tag-3 { background-color: #D9822B; }
+.ska-root.ska-light .ska-tag-4 { background-color: #D6457F; }
+.ska-root.ska-light .ska-tag-5 { background-color: #1F9AA8; }
+.ska-root.ska-light .ska-tagtext { color: #55656D; font-size: 12.5px; }
+
+.ska-root.ska-light .ska-exp { padding: 2px 8px 10px 37px; background-color: #EBEFED; border-radius: 0 0 9px 9px; spacing: 6px; margin-bottom: 2px; }
+.ska-root.ska-light .ska-exp-line { spacing: 6px; }
+.ska-root.ska-light .ska-chip { padding: 3px 9px; border-radius: 8px; border: 1px solid #DCE2E0; background-color: #FFFFFF; color: #15232B; font-size: 12.5px; spacing: 5px; }
+.ska-root.ska-light .ska-chip:hover, .ska-root.ska-light .ska-chip:focus { border-color: #8A979C; }
+.ska-root.ska-light .ska-chip:checked { background-color: #15232B; color: #FFFFFF; border-color: #15232B; }
+.ska-root.ska-light .ska-chip-del { color: #C4362C; }
+.ska-root.ska-light .ska-tmi { width: 48px; padding: 3px 6px; border-radius: 8px; border: 1px solid #DCE2E0; background-color: #FFFFFF; color: #15232B; caret-color: #15232B; font-size: 12.5px; selection-background-color: #FFD84A; selected-color: #15232B; }
+.ska-root.ska-light .ska-tmi:focus { border-color: #1E4FD6; }
+
+.ska-root.ska-light .ska-now { padding: 4px 8px; spacing: 8px; }
+.ska-root.ska-light .ska-now-b { font-weight: 600; font-size: 11.5px; background-color: #FFD84A; color: #15232B; padding: 0 7px; border-radius: 3px 8px 4px 7px; }
+.ska-root.ska-light .ska-now-line { height: 2px; border-radius: 2px; background-color: #FFD84A; }
+.ska-root.ska-light .ska-more { padding: 8px; color: #55656D; font-size: 12.5px; font-weight: 500; border-radius: 8px; spacing: 6px; }
+.ska-root.ska-light .ska-more:hover, .ska-root.ska-light .ska-more:focus { background-color: #EBEFED; }
+.ska-root.ska-light .ska-empty { color: #55656D; padding: 18px 8px; }
+
+.ska-root.ska-light .ska-nitem { padding: 8px; border-radius: 9px; }
+.ska-root.ska-light .ska-nitem:hover, .ska-root.ska-light .ska-nitem:focus { background-color: #EBEFED; }
+.ska-root.ska-light .ska-nitem-t { font-weight: 600; color: #15232B; }
+.ska-root.ska-light .ska-nitem-l { color: #55656D; font-size: 12.5px; }
+.ska-root.ska-light .ska-src { min-height: 330px; background-color: #F1F4F3; border: 0; border-radius: 0; box-shadow: none; padding: 12px 14px; font-family: monospace; font-size: 12.5px; color: #15232B; caret-color: #15232B; selection-background-color: #FFD84A; selected-color: #15232B; }
+.ska-root.ska-light .ska-prev { padding: 4px 14px 14px 14px; spacing: 2px; font-size: 14px; color: #15232B; }
+.ska-root.ska-light .ska-h1 { font-size: 20px; font-weight: 700; padding: 4px 0 8px 0; }
+.ska-root.ska-light .ska-h2 { font-size: 14.5px; font-weight: 600; padding: 12px 0 2px 0; }
+.ska-root.ska-light .ska-p { padding: 0 0 6px 0; }
+.ska-root.ska-light .ska-li { padding: 1px 0 1px 4px; spacing: 7px; }
+.ska-root.ska-light .ska-ck { padding: 3px 0; spacing: 9px; }
+.ska-root.ska-light .ska-ck-box { width: 13px; height: 13px; border: 1.5px solid #8A979C; border-radius: 4px; color: #FFFFFF; }
+.ska-root.ska-light .ska-ck-box StIcon { icon-size: 11px; }
+.ska-root.ska-light .ska-ck-on .ska-ck-box { background-color: #15232B; border-color: #15232B; }
+.ska-root.ska-light .ska-ck-on { color: #8A979C; }
+
+.ska-root.ska-light .ska-snack { padding: 8px 12px; border-top: 1px solid #DCE2E0; color: #55656D; }
+.ska-root.ska-light .ska-snack-btn { color: #1E4FD6; font-weight: 600; padding: 2px 6px; border-radius: 6px; }
+.ska-root.ska-light .ska-snack-btn:hover, .ska-root.ska-light .ska-snack-btn:focus { background-color: #EBEFED; }
+
+
+.ska-root.ska-light .ska-btn { padding: 7px 14px; border-radius: 9px; border: 1px solid #DCE2E0; background-color: #FFFFFF; color: #15232B; font-weight: 500; }
+.ska-root.ska-light .ska-btn:hover, .ska-root.ska-light .ska-btn:focus { border-color: #8A979C; }
+.ska-root.ska-light .ska-btn-solid, .ska-root.ska-light .ska-btn-solid:hover, .ska-root.ska-light .ska-btn-solid:focus { background-color: #15232B; color: #FFFFFF; border-color: #15232B; }
+.ska-root.ska-light .ska-cta { padding: 0 8px 10px 8px; }
+
+
+.ska-root.ska-light .ska-sub { padding: 0 2px 4px 8px; spacing: 8px; color: #55656D; font-size: 12.5px; }
+.ska-root.ska-light .ska-mrow { padding: 7px 8px; border-radius: 9px; }
+.ska-root.ska-light .ska-mrow:hover, .ska-root.ska-light .ska-mrow:focus { background-color: #EBEFED; }
+.ska-root.ska-light .ska-mrow-box { spacing: 9px; }
+.ska-root.ska-light .ska-ud { width: 8px; height: 8px; border-radius: 4px; }
+.ska-root.ska-light .ska-unread .ska-ud { background-color: #1E4FD6; }
+.ska-root.ska-light .ska-from { color: #55656D; }
+.ska-root.ska-light .ska-unread .ska-from { color: #15232B; font-weight: 600; }
+.ska-root.ska-light .ska-subj { color: #55656D; font-size: 12.5px; }
+.ska-root.ska-light .ska-unread .ska-subj { color: #15232B; }
+.ska-root.ska-light .ska-ev { padding: 7px 8px; spacing: 9px; }
+.ska-root.ska-light .ska-ev-time { width: 88px; color: #55656D; font-size: 12.5px; font-feature-settings: "tnum"; }
+.ska-root.ska-light .ska-ev-title { color: #15232B; }
+.ska-root.ska-light .ska-ev-loc { color: #8A979C; font-size: 12.5px; }
+.ska-root.ska-light .ska-ev-past .ska-ev-time, .ska-root.ska-light .ska-ev-past .ska-ev-title { color: #8A979C; }
+
+
+.ska-root.ska-light .ska-set { padding: 4px 10px 14px 10px; spacing: 16px; }
+.ska-root.ska-light .ska-h3 { font-weight: 600; padding-bottom: 7px; }
+.ska-root.ska-light .ska-note { color: #55656D; font-size: 12.5px; padding-top: 7px; }
+.ska-root.ska-light .ska-seg { padding: 2px; border-radius: 9px; background-color: #EBEFED; spacing: 2px; }
+.ska-root.ska-light .ska-seg-b { padding: 5px 4px; border-radius: 7px; color: #55656D; text-align: center; }
+.ska-root.ska-light .ska-seg-b:checked, .ska-root.ska-light .ska-seg-b:checked:hover { background-color: #FFFFFF; color: #15232B; font-weight: 600; box-shadow: 0 0 0 1px #DCE2E0; }
+.ska-root.ska-light .ska-mf { padding: 0 2px 6px 8px; spacing: 6px; }
+.ska-root.ska-light .ska-mf .ska-seg-b { font-size: 12.5px; }
+.ska-root.ska-light .ska-mf-n { font-size: 11.5px; margin-left: 5px; }
+.ska-root.ska-light .ska-acct { padding: 9px 10px; border: 1px solid #DCE2E0; border-radius: 10px; spacing: 10px; margin-bottom: 4px; }
+.ska-root.ska-light .ska-av { width: 30px; height: 30px; border-radius: 15px; background-color: #EBEFED; font-weight: 600; text-align: center; }
+.ska-root.ska-light .ska-acct-id { font-weight: 600; }
+.ska-root.ska-light .ska-acct-sub { color: #55656D; font-size: 12.5px; }
+.ska-root.ska-light .ska-sw-row { padding: 6px 2px; spacing: 10px; }
+.ska-root.ska-light .ska-sw { width: 32px; height: 16px; padding: 2px; border-radius: 10px; background-color: #8A979C; }
+.ska-root.ska-light .ska-sw:checked, .ska-root.ska-light .ska-sw:checked:hover { background-color: #15232B; }
+.ska-root.ska-light .ska-sw-knob { width: 16px; height: 16px; border-radius: 8px; background-color: #FFFFFF; }
+.ska-root.ska-light .ska-sw:focus { box-shadow: 0 0 0 2px #1E4FD6; }
+
+
+.ska-root.ska-light .ska-chat { padding: 4px 8px 10px 8px; spacing: 8px; min-height: 236px; }
+.ska-root.ska-light .ska-msg { padding: 7px 11px; border-radius: 13px; max-width: 270px; spacing: 5px; }
+.ska-root.ska-light .ska-me { background-color: #15232B; color: #FFFFFF; border-radius: 13px 13px 4px 13px; }
+.ska-root.ska-light .ska-bot { background-color: #EBEFED; color: #15232B; border-radius: 13px 13px 13px 4px; }
+.ska-root.ska-light .ska-typing { padding: 12px; spacing: 4px; }
+.ska-root.ska-light .ska-tdot { width: 6px; height: 6px; border-radius: 3px; background-color: #55656D; }
+.ska-root.ska-light .ska-speak { padding: 0 4px; spacing: 6px; color: #55656D; font-size: 12.5px; }
+.ska-root.ska-light .ska-speak-btn { color: #1E4FD6; font-weight: 600; padding: 0 4px; }
+.ska-root.ska-light .ska-sugs { padding: 0 8px 10px 8px; spacing: 6px; }
+.ska-root.ska-light .ska-sug-row { spacing: 6px; }
+.ska-root.ska-light .ska-asst { margin: 0 8px 8px 8px; padding: 5px 5px 5px 12px; border-radius: 14px; background-color: #F1F4F3; border: 1px solid #DCE2E0; spacing: 6px; }
+.ska-root.ska-light .ska-asst.ska-add-focus { border-color: #1E4FD6; }
+.ska-root.ska-light .ska-mic, .ska-root.ska-light .ska-send { width: 32px; height: 32px; border-radius: 16px; padding: 0; }
+.ska-root.ska-light .ska-mic { background-color: #FFD84A; color: #15232B; }
+.ska-root.ska-light .ska-send { background-color: #15232B; color: #FFFFFF; }
+.ska-root.ska-light .ska-listen { margin: 0 8px 8px 8px; padding: 7px 6px 7px 14px; border-radius: 14px; background-color: #FFD84A; color: #15232B; min-height: 30px; spacing: 10px; }
+.ska-root.ska-light .ska-listen .ska-ib, .ska-root.ska-light .ska-listen .ska-ib:hover, .ska-root.ska-light .ska-listen .ska-ib:focus { color: #15232B; }
+.ska-root.ska-light .ska-heard { font-weight: 500; color: #15232B; }
+.ska-root.ska-light .ska-wave { spacing: 3px; height: 20px; }
+.ska-root.ska-light .ska-wave-bar { width: 3px; height: 20px; border-radius: 2px; background-color: #15232B; }
+
+/* ska-dark */
+.ska-bp.ska-dark {
+  -arrow-background-color: #19242A;
+  -arrow-border-color: #2D3C44;
+  -arrow-border-width: 1px;
+  -arrow-border-radius: 16px;
+}
+.ska-menu-box.popup-menu-content { padding: 0; margin: 0; background-color: transparent; border: 0; box-shadow: none; }
+
+.ska-root.ska-dark { width: 356px; background-color: #19242A; color: #E7EDEB; border-radius: 16px; font-size: 13.5px; }
+
+.ska-root.ska-dark .ska-head { padding: 8px 6px 6px 8px; spacing: 0; }
+.ska-root.ska-dark .ska-tab { padding: 5px 5px; font-size: 13px; border-radius: 8px; color: #A6B4B8; font-weight: 500; }
+.ska-root.ska-dark .ska-tab:hover, .ska-root.ska-dark .ska-tab:focus { background-color: #24323A; color: #E7EDEB; }
+.ska-root.ska-dark .ska-tab-on, .ska-root.ska-dark .ska-tab-on:hover, .ska-root.ska-dark .ska-tab-on:focus { background-color: #FFD84A; color: #15232B; font-weight: 600; border-radius: 4px 10px 5px 9px; }
+.ska-root.ska-dark .ska-tab-small { font-size: 12px; color: #70818A; padding-left: 3px; }
+.ska-root.ska-dark .ska-tab-on .ska-tab-small { color: #15232B; }
+.ska-root.ska-dark .ska-ib { width: 28px; height: 28px; border-radius: 8px; color: #70818A; }
+.ska-root.ska-dark .ska-ib:hover, .ska-root.ska-dark .ska-ib:focus { background-color: #24323A; color: #E7EDEB; }
+.ska-root.ska-dark .ska-ib:checked { background-color: #24323A; color: #E7EDEB; }
+.ska-root.ska-dark .ska-back { padding: 5px 10px 5px 4px; border-radius: 8px; font-weight: 600; color: #E7EDEB; spacing: 4px; }
+.ska-root.ska-dark .ska-back:hover, .ska-root.ska-dark .ska-back:focus { background-color: #24323A; }
+.ska-root.ska-dark .ska-back-box, .ska-root.ska-dark .ska-more-box { spacing: 4px; }
+.ska-root.ska-dark .ska-chip-box { spacing: 5px; }
+.ska-root.ska-dark .ska-ck-row { spacing: 9px; }
+.ska-root.ska-dark .ska-ic { icon-size: 16px; }
+.ska-root.ska-dark .ska-ic-s { icon-size: 14px; }
+
+.ska-root.ska-dark .ska-add { margin: 2px 8px 6px 8px; padding: 3px 4px 3px 10px; border-radius: 10px; background-color: #131C21; border: 1px solid #2D3C44; color: #70818A; spacing: 8px; }
+.ska-root.ska-dark .ska-add-focus { border-color: #8FB0FF; }
+.ska-root.ska-dark .ska-entry { background-color: transparent; border: 0; box-shadow: none; padding: 4px 0; color: #E7EDEB; caret-color: #E7EDEB; selection-background-color: #FFD84A; selected-color: #15232B; }
+.ska-root.ska-dark StEntry StLabel.hint-text, .ska-root.ska-dark StEntry .hint-text { color: #70818A; }
+
+.ska-root.ska-dark .ska-scroll { min-height: 140px; max-height: 480px; }
+.ska-root.ska-dark .ska-list { padding: 0 6px 8px 6px; }
+.ska-root.ska-dark .ska-grp { font-weight: 600; font-size: 12px; color: #70818A; padding: 8px 8px 2px 8px; }
+.ska-root.ska-dark .ska-grp-late { color: #FF7D71; }
+.ska-root.ska-dark .ska-row { padding: 7px 8px; border-radius: 9px; }
+.ska-root.ska-dark .ska-row:hover, .ska-root.ska-dark .ska-row:focus { background-color: #24323A; }
+.ska-root.ska-dark .ska-row-open, .ska-root.ska-dark .ska-row-open:hover { background-color: #24323A; border-radius: 9px 9px 0 0; }
+.ska-root.ska-dark .ska-row-box { spacing: 9px; }
+.ska-root.ska-dark .ska-chk { width: 17px; height: 17px; border: 1.5px solid #70818A; border-radius: 6px; color: #19242A; padding: 0; }
+.ska-root.ska-dark .ska-chk:hover, .ska-root.ska-dark .ska-chk:focus { border-color: #E7EDEB; }
+.ska-root.ska-dark .ska-chk-on, .ska-root.ska-dark .ska-chk-on:hover, .ska-root.ska-dark .ska-chk-on:focus { background-color: #E7EDEB; border-color: #E7EDEB; }
+.ska-root.ska-dark .ska-chk StIcon { icon-size: 14px; }
+.ska-root.ska-dark .ska-title { color: #E7EDEB; }
+.ska-root.ska-dark .ska-done .ska-title { color: #70818A; text-decoration: line-through; }
+.ska-root.ska-dark .ska-side { spacing: 7px; color: #70818A; font-size: 12.5px; }
+.ska-root.ska-dark .ska-time { color: #70818A; font-size: 12.5px; font-feature-settings: "tnum"; }
+.ska-root.ska-dark .ska-late .ska-time { color: #FF7D71; font-weight: 600; }
+.ska-root.ska-dark .ska-dot { width: 8px; height: 8px; border-radius: 4px; }
+.ska-root.ska-dark .ska-tag-0 { background-color: #6EA0FF; }
+.ska-root.ska-dark .ska-tag-1 { background-color: #5CC796; }
+.ska-root.ska-dark .ska-tag-2 { background-color: #B58CF0; }
+.ska-root.ska-dark .ska-tag-3 { background-color: #F0A35C; }
+.ska-root.ska-dark .ska-tag-4 { background-color: #F27AA6; }
+.ska-root.ska-dark .ska-tag-5 { background-color: #5CCBD6; }
+.ska-root.ska-dark .ska-tagtext { color: #A6B4B8; font-size: 12.5px; }
+
+.ska-root.ska-dark .ska-exp { padding: 2px 8px 10px 37px; background-color: #24323A; border-radius: 0 0 9px 9px; spacing: 6px; margin-bottom: 2px; }
+.ska-root.ska-dark .ska-exp-line { spacing: 6px; }
+.ska-root.ska-dark .ska-chip { padding: 3px 9px; border-radius: 8px; border: 1px solid #2D3C44; background-color: #19242A; color: #E7EDEB; font-size: 12.5px; spacing: 5px; }
+.ska-root.ska-dark .ska-chip:hover, .ska-root.ska-dark .ska-chip:focus { border-color: #70818A; }
+.ska-root.ska-dark .ska-chip:checked { background-color: #E7EDEB; color: #19242A; border-color: #E7EDEB; }
+.ska-root.ska-dark .ska-chip-del { color: #FF7D71; }
+.ska-root.ska-dark .ska-tmi { width: 48px; padding: 3px 6px; border-radius: 8px; border: 1px solid #2D3C44; background-color: #19242A; color: #E7EDEB; caret-color: #E7EDEB; font-size: 12.5px; selection-background-color: #FFD84A; selected-color: #15232B; }
+.ska-root.ska-dark .ska-tmi:focus { border-color: #8FB0FF; }
+
+.ska-root.ska-dark .ska-now { padding: 4px 8px; spacing: 8px; }
+.ska-root.ska-dark .ska-now-b { font-weight: 600; font-size: 11.5px; background-color: #FFD84A; color: #15232B; padding: 0 7px; border-radius: 3px 8px 4px 7px; }
+.ska-root.ska-dark .ska-now-line { height: 2px; border-radius: 2px; background-color: #FFD84A; }
+.ska-root.ska-dark .ska-more { padding: 8px; color: #A6B4B8; font-size: 12.5px; font-weight: 500; border-radius: 8px; spacing: 6px; }
+.ska-root.ska-dark .ska-more:hover, .ska-root.ska-dark .ska-more:focus { background-color: #24323A; }
+.ska-root.ska-dark .ska-empty { color: #A6B4B8; padding: 18px 8px; }
+
+.ska-root.ska-dark .ska-nitem { padding: 8px; border-radius: 9px; }
+.ska-root.ska-dark .ska-nitem:hover, .ska-root.ska-dark .ska-nitem:focus { background-color: #24323A; }
+.ska-root.ska-dark .ska-nitem-t { font-weight: 600; color: #E7EDEB; }
+.ska-root.ska-dark .ska-nitem-l { color: #A6B4B8; font-size: 12.5px; }
+.ska-root.ska-dark .ska-src { min-height: 330px; background-color: #131C21; border: 0; border-radius: 0; box-shadow: none; padding: 12px 14px; font-family: monospace; font-size: 12.5px; color: #E7EDEB; caret-color: #E7EDEB; selection-background-color: #FFD84A; selected-color: #15232B; }
+.ska-root.ska-dark .ska-prev { padding: 4px 14px 14px 14px; spacing: 2px; font-size: 14px; color: #E7EDEB; }
+.ska-root.ska-dark .ska-h1 { font-size: 20px; font-weight: 700; padding: 4px 0 8px 0; }
+.ska-root.ska-dark .ska-h2 { font-size: 14.5px; font-weight: 600; padding: 12px 0 2px 0; }
+.ska-root.ska-dark .ska-p { padding: 0 0 6px 0; }
+.ska-root.ska-dark .ska-li { padding: 1px 0 1px 4px; spacing: 7px; }
+.ska-root.ska-dark .ska-ck { padding: 3px 0; spacing: 9px; }
+.ska-root.ska-dark .ska-ck-box { width: 13px; height: 13px; border: 1.5px solid #70818A; border-radius: 4px; color: #19242A; }
+.ska-root.ska-dark .ska-ck-box StIcon { icon-size: 11px; }
+.ska-root.ska-dark .ska-ck-on .ska-ck-box { background-color: #E7EDEB; border-color: #E7EDEB; }
+.ska-root.ska-dark .ska-ck-on { color: #70818A; }
+
+.ska-root.ska-dark .ska-snack { padding: 8px 12px; border-top: 1px solid #2D3C44; color: #A6B4B8; }
+.ska-root.ska-dark .ska-snack-btn { color: #8FB0FF; font-weight: 600; padding: 2px 6px; border-radius: 6px; }
+.ska-root.ska-dark .ska-snack-btn:hover, .ska-root.ska-dark .ska-snack-btn:focus { background-color: #24323A; }
+
+
+.ska-root.ska-dark .ska-btn { padding: 7px 14px; border-radius: 9px; border: 1px solid #2D3C44; background-color: #19242A; color: #E7EDEB; font-weight: 500; }
+.ska-root.ska-dark .ska-btn:hover, .ska-root.ska-dark .ska-btn:focus { border-color: #70818A; }
+.ska-root.ska-dark .ska-btn-solid, .ska-root.ska-dark .ska-btn-solid:hover, .ska-root.ska-dark .ska-btn-solid:focus { background-color: #E7EDEB; color: #19242A; border-color: #E7EDEB; }
+.ska-root.ska-dark .ska-cta { padding: 0 8px 10px 8px; }
+
+
+.ska-root.ska-dark .ska-sub { padding: 0 2px 4px 8px; spacing: 8px; color: #A6B4B8; font-size: 12.5px; }
+.ska-root.ska-dark .ska-mrow { padding: 7px 8px; border-radius: 9px; }
+.ska-root.ska-dark .ska-mrow:hover, .ska-root.ska-dark .ska-mrow:focus { background-color: #24323A; }
+.ska-root.ska-dark .ska-mrow-box { spacing: 9px; }
+.ska-root.ska-dark .ska-ud { width: 8px; height: 8px; border-radius: 4px; }
+.ska-root.ska-dark .ska-unread .ska-ud { background-color: #8FB0FF; }
+.ska-root.ska-dark .ska-from { color: #A6B4B8; }
+.ska-root.ska-dark .ska-unread .ska-from { color: #E7EDEB; font-weight: 600; }
+.ska-root.ska-dark .ska-subj { color: #A6B4B8; font-size: 12.5px; }
+.ska-root.ska-dark .ska-unread .ska-subj { color: #E7EDEB; }
+.ska-root.ska-dark .ska-ev { padding: 7px 8px; spacing: 9px; }
+.ska-root.ska-dark .ska-ev-time { width: 88px; color: #A6B4B8; font-size: 12.5px; font-feature-settings: "tnum"; }
+.ska-root.ska-dark .ska-ev-title { color: #E7EDEB; }
+.ska-root.ska-dark .ska-ev-loc { color: #70818A; font-size: 12.5px; }
+.ska-root.ska-dark .ska-ev-past .ska-ev-time, .ska-root.ska-dark .ska-ev-past .ska-ev-title { color: #70818A; }
+
+
+.ska-root.ska-dark .ska-set { padding: 4px 10px 14px 10px; spacing: 16px; }
+.ska-root.ska-dark .ska-h3 { font-weight: 600; padding-bottom: 7px; }
+.ska-root.ska-dark .ska-note { color: #A6B4B8; font-size: 12.5px; padding-top: 7px; }
+.ska-root.ska-dark .ska-seg { padding: 2px; border-radius: 9px; background-color: #24323A; spacing: 2px; }
+.ska-root.ska-dark .ska-seg-b { padding: 5px 4px; border-radius: 7px; color: #A6B4B8; text-align: center; }
+.ska-root.ska-dark .ska-seg-b:checked, .ska-root.ska-dark .ska-seg-b:checked:hover { background-color: #19242A; color: #E7EDEB; font-weight: 600; box-shadow: 0 0 0 1px #2D3C44; }
+.ska-root.ska-dark .ska-mf { padding: 0 2px 6px 8px; spacing: 6px; }
+.ska-root.ska-dark .ska-mf .ska-seg-b { font-size: 12.5px; }
+.ska-root.ska-dark .ska-mf-n { font-size: 11.5px; margin-left: 5px; }
+.ska-root.ska-dark .ska-acct { padding: 9px 10px; border: 1px solid #2D3C44; border-radius: 10px; spacing: 10px; margin-bottom: 4px; }
+.ska-root.ska-dark .ska-av { width: 30px; height: 30px; border-radius: 15px; background-color: #24323A; font-weight: 600; text-align: center; }
+.ska-root.ska-dark .ska-acct-id { font-weight: 600; }
+.ska-root.ska-dark .ska-acct-sub { color: #A6B4B8; font-size: 12.5px; }
+.ska-root.ska-dark .ska-sw-row { padding: 6px 2px; spacing: 10px; }
+.ska-root.ska-dark .ska-sw { width: 32px; height: 16px; padding: 2px; border-radius: 10px; background-color: #70818A; }
+.ska-root.ska-dark .ska-sw:checked, .ska-root.ska-dark .ska-sw:checked:hover { background-color: #E7EDEB; }
+.ska-root.ska-dark .ska-sw-knob { width: 16px; height: 16px; border-radius: 8px; background-color: #19242A; }
+.ska-root.ska-dark .ska-sw:focus { box-shadow: 0 0 0 2px #8FB0FF; }
+
+
+.ska-root.ska-dark .ska-chat { padding: 4px 8px 10px 8px; spacing: 8px; min-height: 236px; }
+.ska-root.ska-dark .ska-msg { padding: 7px 11px; border-radius: 13px; max-width: 270px; spacing: 5px; }
+.ska-root.ska-dark .ska-me { background-color: #E7EDEB; color: #19242A; border-radius: 13px 13px 4px 13px; }
+.ska-root.ska-dark .ska-bot { background-color: #24323A; color: #E7EDEB; border-radius: 13px 13px 13px 4px; }
+.ska-root.ska-dark .ska-typing { padding: 12px; spacing: 4px; }
+.ska-root.ska-dark .ska-tdot { width: 6px; height: 6px; border-radius: 3px; background-color: #A6B4B8; }
+.ska-root.ska-dark .ska-speak { padding: 0 4px; spacing: 6px; color: #A6B4B8; font-size: 12.5px; }
+.ska-root.ska-dark .ska-speak-btn { color: #8FB0FF; font-weight: 600; padding: 0 4px; }
+.ska-root.ska-dark .ska-sugs { padding: 0 8px 10px 8px; spacing: 6px; }
+.ska-root.ska-dark .ska-sug-row { spacing: 6px; }
+.ska-root.ska-dark .ska-asst { margin: 0 8px 8px 8px; padding: 5px 5px 5px 12px; border-radius: 14px; background-color: #131C21; border: 1px solid #2D3C44; spacing: 6px; }
+.ska-root.ska-dark .ska-asst.ska-add-focus { border-color: #8FB0FF; }
+.ska-root.ska-dark .ska-mic, .ska-root.ska-dark .ska-send { width: 32px; height: 32px; border-radius: 16px; padding: 0; }
+.ska-root.ska-dark .ska-mic { background-color: #FFD84A; color: #15232B; }
+.ska-root.ska-dark .ska-send { background-color: #E7EDEB; color: #19242A; }
+.ska-root.ska-dark .ska-listen { margin: 0 8px 8px 8px; padding: 7px 6px 7px 14px; border-radius: 14px; background-color: #FFD84A; color: #15232B; min-height: 30px; spacing: 10px; }
+.ska-root.ska-dark .ska-listen .ska-ib, .ska-root.ska-dark .ska-listen .ska-ib:hover, .ska-root.ska-dark .ska-listen .ska-ib:focus { color: #15232B; }
+.ska-root.ska-dark .ska-heard { font-weight: 500; color: #15232B; }
+.ska-root.ska-dark .ska-wave { spacing: 3px; height: 20px; }
+.ska-root.ska-dark .ska-wave-bar { width: 3px; height: 20px; border-radius: 2px; background-color: #15232B; }

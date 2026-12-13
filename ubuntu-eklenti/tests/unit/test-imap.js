@@ -3,7 +3,7 @@ import {test, eq, ok, run} from './harness.js';
 import {
     findResponseEnd, parseResponse, parseSearch, parseFetch, parseInternalDate, thridToHex,
     xoauth2, gmailLink, toMailItem,
-} from '../../gorev-not@tekinaltun/lib/imap-parse.js';
+} from '../../sidekick-ai@tekinaltun/lib/imap-parse.js';
 
 const enc = s => new TextEncoder().encode(s);
 const dec = b => new TextDecoder().decode(b);
