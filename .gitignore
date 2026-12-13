@@ -1,0 +1,4 @@
+# Test çıktıları (yalıtılmış kabuk, geçici HOME)
+ubuntu-eklenti/tests/smoke/out/
+__pycache__/
+*.pyc
