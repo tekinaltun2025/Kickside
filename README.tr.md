@@ -1,23 +1,34 @@
 <p align="center">
-  <img src="ikon/sidekick-app-512.png" width="96" alt="Sidekick ikonu">
+  <img src="ikon/sidekick-app-512.png" width="96" alt="Sidekick AI ikonu">
 </p>
 
-<h1 align="center">Sidekick</h1>
+<h1 align="center">Sidekick AI</h1>
 
 <p align="center">
   Ubuntu'da saatin yanında duran küçük bir yardımcı.<br>
-  Görevler, notlar, mail, takvim ve asistan tek bir kompakt pencerede.
+  Görevler, notlar, mail, takvim ve Claude destekli bir asistan tek bir kompakt pencerede.
 </p>
 
 <p align="center"><a href="README.md">English</a> | <b>Türkçe</b></p>
 
-![Sidekick: görevler, mail, takvim ve asistan sekmeleri](docs/screenshots/overview.png)
+![Sidekick AI: görevler, asistan ve sohbet sekmeleri](docs/screenshots/overview.png)
 
-Sidekick bir GNOME Shell eklentisidir. Üst çubuğa, saatin hemen yanına tek bir simge ekler. Simgeye basınca kompakt bir pencere aşağı açılır. Başka bir yere tıklayınca ya da Esc'ye basınca kapanır.
+Sidekick AI bir GNOME Shell eklentisidir. Üst çubuğa, saatin hemen yanına tek bir simge ekler. Simgeye basınca kompakt bir pencere aşağı açılır. Başka bir yere tıklayınca ya da Esc'ye basınca kapanır.
 
 Pencerenin içindeki bütün yazılar İngilizcedir.
 
-> **Durum: erken sürüm.** Ubuntu 26.04 ve GNOME Shell 50 (Wayland) üzerinde geliştirildi ve test edildi. Asistan sekmesi şimdilik yalnızca arayüzdür. Ayrıntı için [Durum ve yol haritası](#durum-ve-yol-haritası) bölümüne bakın.
+> **Sürüm 2.0.** Ubuntu 26.04 ve GNOME Shell 50 (Wayland) üzerinde geliştirildi ve test edildi. Ayrıntı için [Durum ve yol haritası](#durum-ve-yol-haritası) bölümüne bakın.
+
+## 2.0'da yeni olanlar
+
+- **Claude ile sohbet eden asistan.** Bilgisayarınızda kurulu Claude Code CLI ile konuşur ve sizin kendi Claude girişinizi kullanır. Sohbet başına bir oturum vardır, yanıtlar yazıldıkça akar, **Stop** düğmesi yanıtı keser.
+- **Sohbet sekmeleri ve kalıcı sohbetler.** Birkaç konuşmayı yan yana tutabilirsiniz; kaydedilir ve yeniden başlatınca geri gelir.
+- **Google Drive yedeği**, `rclone` ile. Yalnızca yükleme: Sidekick AI Drive'ınızdaki hiçbir şeyi okumaz ya da silmez.
+- Görevlerin altında **alt görevler**.
+- **Daha büyük pencere.** Varsayılan boyut büyüdü, alt köşelerden sürükleyerek yeniden boyutlandırılır.
+- Pencerede **kapatma düğmesi** ve Uygulamalar menüsünde kısayol.
+- **Oturumu kapatmadan güncelleme.** `kur.sh` her sürümü kendi klasörüne kurar, çalışan eklenti yeni sürüme kendiliğinden geçer.
+- **Tasarım cilası:** daha sakin satır düğmeleri, hizalı sütunlar, ince kaydırma çubuğu.
 
 ## Neler yapar
 
@@ -40,11 +51,15 @@ Pencerenin içindeki bütün yazılar İngilizcedir.
 - Google Takvim'de işaretli takvimlerinizin etkinlikleri, bugünden yedi gün sonrasına kadar.
 
 **Assistant (Asistan)**
-- Yazarak ve konuşarak kullanılan bir sohbet ekranı. Arayüz tamam, ama henüz bir arka uç bağlı değil. Bu yüzden "bağlı değil" yanıtı verir.
+- Yazarak Claude ile sohbet. Açık görevlerinizi ve takvimin önümüzdeki yedi gününü görür; bunlar hakkında yanıt verebilir ya da görev ekleyebilir. Mail ve notlarınızı görmez.
+- Sohbet sekmeleri: **+** yeni sohbet açar, **x** kapatır. Sohbetler `chats.json` dosyasına kaydedilir.
+- Akan yanıtlar ve **Stop** düğmesi.
+- Kişisel, yerel kullanım içindir: asistan sizin kendi Claude girişinizle çalışır. Başkalarına dağıtmayı düşünüyorsanız önce Anthropic'in kullanım şartlarına bakın.
 
 **Settings (Ayarlar)**
 - Tema: System, Light ya da Dark.
 - Google hesabının durumu ve Mail ile Calendar sekmelerini gizleme anahtarları.
+- Google Drive yedeği: aç/kapat anahtarı, son yedek zamanı ve **Back up now** düğmesi.
 
 ## Ekran görüntüleri
 
@@ -56,15 +71,21 @@ Pencerenin içindeki bütün yazılar İngilizcedir.
 |---|---|---|
 | <img src="docs/screenshots/mail.png" width="260" alt="All, Read ve Unread filtreli Mail sekmesi"> | <img src="docs/screenshots/calendar.png" width="260" alt="Takvim sekmesi"> | <img src="docs/screenshots/settings.png" width="260" alt="Ayarlar görünümü"> |
 
-| Asistan | Koyu tema | Koyu tema, mail |
+| Asistan | Sohbet sekmeleri | Drive yedeği |
 |---|---|---|
-| <img src="docs/screenshots/assistant.png" width="260" alt="Asistan sekmesi"> | <img src="docs/screenshots/tasks-dark.png" width="260" alt="Koyu temada görev listesi"> | <img src="docs/screenshots/mail-dark.png" width="260" alt="Koyu temada Mail sekmesi"> |
+| <img src="docs/screenshots/assistant.png" width="260" alt="Asistan sekmesi"> | <img src="docs/screenshots/chat-tabs.png" width="260" alt="Sekmeler olarak birkaç sohbet"> | <img src="docs/screenshots/backup.png" width="260" alt="Google Drive yedeği olan Ayarlar"> |
+
+| Koyu tema | Koyu tema, mail |
+|---|---|
+| <img src="docs/screenshots/tasks-dark.png" width="260" alt="Koyu temada görev listesi"> | <img src="docs/screenshots/mail-dark.png" width="260" alt="Koyu temada Mail sekmesi"> |
 
 Ekran görüntüleri otomatik arayüz testinden alındı. Bu test gerçek eklentiyi yalıtılmış bir GNOME Shell içinde örnek veriyle çalıştırır. Gerçek mail ya da takvim içeriği görünmez.
 
 ## Gereksinimler
 
 - GNOME Shell 50 (Ubuntu 26.04, Wayland oturumunda geliştirildi).
+- Asistan için: kurulu ve giriş yapılmış Claude Code CLI (`claude`, `/usr/bin/claude` konumunda aranır). Yoksa ya da giriş yapılmamışsa asistan bunu söyler.
+- Google Drive yedeği için: `rclone` (`/snap/bin/rclone` konumunda aranır) ve `gdrive` adlı bir Google Drive uzağı. Biri yoksa Ayarlar bunu söyler.
 - Mail ve Takvim için: **Ayarlar → Çevrimiçi Hesaplar** altında eklenmiş, Posta ve Takvim'i açık bir Google hesabı. Geri kalan her şey hesap olmadan çalışır.
 
 ## Kurulum
@@ -75,33 +96,37 @@ cd Kickside/ubuntu-eklenti
 ./kur.sh
 ```
 
-`kur.sh` eklentiyi `~/.local/share/gnome-shell/extensions/gorev-not@tekinaltun` altına kopyalar. Etkinleştirmez.
+Eklentinin kimliği `sidekick-ai@tekinaltun`. `kur.sh` her sürümü `~/.local/share/gnome-shell/extensions/sidekick-ai@tekinaltun/versions/<id>/` altına kurar. Eklentiyi etkinleştirmez.
 
-Sonra:
+İlk kurulumda, bir kez:
 
 1. Oturumu kapatıp yeniden açın. Wayland'de GNOME Shell yeni eklentileri yalnızca açılışta bulur.
 2. Eklentiyi etkinleştirin:
 
    ```bash
-   gnome-extensions enable gorev-not@tekinaltun
+   gnome-extensions enable sidekick-ai@tekinaltun
    ```
 
-3. Pusula simgesi saatin yanında görünür.
+3. Simge saatin yanında görünür.
+
+Güncelleme: depoyu çekip `./kur.sh` komutunu yeniden çalıştırın. Çalışan eklenti yeni sürüme kendiliğinden geçer, oturumu kapatmak gerekmez. Yeni sürüm yüklenemezse öncekine döner.
 
 Kapatmak için:
 
 ```bash
-gnome-extensions disable gorev-not@tekinaltun
+gnome-extensions disable sidekick-ai@tekinaltun
 ```
 
 ## Google hesabını bağlama
 
-Sidekick'in kendi giriş ekranı yoktur. Ubuntu'nun **Ayarlar → Çevrimiçi Hesaplar** ekranında eklediğiniz Google hesabını kullanır. Sidekick'te **Settings**'i (dişli) açıp **Connect Google account** düğmesine basarsanız o ekrana gidersiniz.
+Sidekick AI'ın kendi giriş ekranı yoktur. Ubuntu'nun **Ayarlar → Çevrimiçi Hesaplar** ekranında eklediğiniz Google hesabını kullanır. Sidekick AI'da **Settings**'i (dişli) açıp **Connect Google account** düğmesine basarsanız o ekrana gidersiniz.
 
 ## Gizlilik
 
-- Görevler ve notlar bilgisayarınızda tek bir dosyada durur: `~/.local/share/gorev-not/data.json`. Diske başka bir şey yazılmaz.
-- Sidekick Google parolanızı hiç görmez. Girişi GNOME Çevrimiçi Hesaplar tutar. Sidekick her yenilemede ondan kısa ömürlü bir erişim jetonu ister ve bu jetonu yalnızca bellekte tutar.
+- Verileriniz `~/.local/share/sidekick-ai/` altında durur: `data.json` (görevler ve notlar), `chats.json` (asistan sohbetleri) ve `backups/` (yerel güvenlik kopyaları).
+- **Google Drive yedeği** varsayılan olarak açıktır, Ayarlar'dan kapatılır. Açıkken `data.json` ve `chats.json` kopyaları `rclone` ile kendi Google Drive'ınızdaki "Sidekick AI Backup" klasörüne yüklenir. Yalnızca yükleme yapılır; Drive'daki hiçbir şey okunmaz ya da silinmez.
+- **Asistan**, sohbet mesajlarınızı ve bağlam olarak açık görevlerinizi ile takvimin önümüzdeki yedi günlük etkinliklerini Claude Code CLI aracılığıyla Claude'a gönderir. Mail ve notlar gönderilmez.
+- Sidekick AI Google parolanızı hiç görmez. Girişi GNOME Çevrimiçi Hesaplar tutar. Sidekick AI her yenilemede ondan kısa ömürlü bir erişim jetonu ister ve bu jetonu yalnızca bellekte tutar. Jetonlar diske yazılmaz.
 - Mail, yalnızca okuma yapan IMAP komutlarıyla okunur. Hiçbir şey okundu olarak işaretlenmez, taşınmaz ya da silinmez.
 - Mail ve takvim içeriği kaydedilmez, günlüklere yazılmaz.
 - Mail ve takvim, pencereyi açtığınızda (veri iki dakikadan eskiyse) ya da yenile düğmesine bastığınızda yenilenir. Arka planda sürekli sorgu yoktur.
@@ -122,38 +147,44 @@ Her şey `ubuntu-eklenti/` klasöründedir.
 ```bash
 cd ubuntu-eklenti
 ./tests/unit/run.sh                 # saf mantık, düz gjs
-./tests/integration/run.sh          # IMAP ve takvim istemcileri, yerel sahte sunuculara karşı
+./tests/integration/run.sh          # IMAP, takvim, Claude ve Drive istemcileri, yerel sahtelere karşı
 ./tests/smoke/run.sh /tmp/sk-out    # gerçek arayüzü yalıtılmış, ekransız bir GNOME Shell'de sürer
 ```
 
-- Arayüz testi kendi ekransız kabuğunu geçici bir ev klasörü ve ayrı bir D-Bus oturumuyla başlatır. Masaüstü oturumunuza dokunmaz. Ekran görüntülerini ve `results.json` dosyasını verdiğiniz klasöre yazar.
-- `tests/real/check.sh` mail ve takvim istemcilerini gerçek Google hesabınıza karşı çalıştırır. Yalnızca sayı yazdırır, içerik yazdırmaz.
+- Bağlantı ve arayüz testleri `tests/fake/` içindeki sahte `claude` ve `rclone` programlarını kullanır; gerçek Claude'unuza ya da Drive'ınıza dokunmaz.
+- Arayüz testi iki kabuk oturumu çalıştırır (ikincisi sohbetlerin ve yedek durumunun yeniden başlatmadan sonra korunduğunu denetler). Her biri kendi ekransız kabuğunu geçici bir ev klasörü ve ayrı bir D-Bus oturumuyla başlatır. Masaüstü oturumunuza dokunmaz. Ekran görüntülerini ve `results.json` dosyasını verdiğiniz klasöre yazar.
+- `tests/real/` (`check.sh`, `assistant-check.sh`) **gerçek** Google hesabınızı ve **gerçek** Claude girişinizi kullanır (asistan denetimi gerçek bir mesaj gönderir, kullanımınıza sayılır). `check.sh` yalnızca sayı yazdırır, içerik yazdırmaz.
 - `stylesheet.css` üretilen bir dosyadır. `tools/stylesheet.tpl.css` dosyasını düzenleyin, sonra `python3 tools/gen-css.py` çalıştırın.
 
 ### Klasör yapısı
 
 | Yol | İçinde ne var |
 |---|---|
-| `ubuntu-eklenti/gorev-not@tekinaltun/` | Eklenti: `lib/` (kabuktan bağımsız mantık), `ui/` (pencere ve görünümler), `icons/` |
-| `ubuntu-eklenti/tests/` | Birim, bağlantı, arayüz ve gerçek hesap testleri |
-| `ubuntu-eklenti/kur.sh` | Kurulum betiği |
+| `ubuntu-eklenti/sidekick-ai@tekinaltun/` | Eklenti: `extension.js` (yükleyici), `lib/` (kabuktan bağımsız mantık), `ui/` (pencere ve görünümler), `icons/` |
+| `ubuntu-eklenti/tests/` | Birim, bağlantı, arayüz ve gerçek hesap testleri; `fake/` sahte `claude` ve `rclone` içerir |
+| `ubuntu-eklenti/kur.sh` | Kurulum betiği (sürümlü kurulum) |
 | `mockup/` | Tıklanabilir HTML tasarım taslağı ve görüntüleri |
 | `ikon/` | İkonun kaynağı ve dışa aktarılmış sürümleri |
 | `docs/screenshots/` | Bu README'de kullanılan ekran görüntüleri |
 
-`gorev-not`, projenin adı Sidekick olmadan önceki çalışma adıdır.
+`gorev-not`, projenin eski çalışma adıdır.
 
 ## Durum ve yol haritası
 
 Bugün çalışanlar:
-- Görevler, notlar, hatırlatmalar, arama, temalar.
+- Görevler, alt görevler, notlar, hatırlatmalar, arama, temalar.
 - GNOME Çevrimiçi Hesaplar üzerinden Gmail (yalnızca okuma) ve Google Takvim.
+- Claude ile asistan sohbeti, sohbet sekmeleri ve kalıcı sohbetler.
+- Google Drive yedeği (yalnızca yükleme).
 
 Henüz yapılmayanlar:
-- **Asistanın arka ucu.** Sohbet ve ses arayüzü var, ama henüz yanıt veren bir şey yok.
+- **Asistanın bilgisayar kontrolü** (Cua Driver ile) planlanıyor.
+- **Ses arka ucu.** Mikrofon ve sesli yanıt düğmeleri yalnızca arayüzdür.
+- **Drive'dan geri yükleme.** Yedek alınır ama geri yükleme düğmesi yok; dosyaları elle geri kopyalayın.
 - **Diğer platformlar.** Windows, macOS ve Android sürümleri planlanıyor. Arayüzleri ayrıca yazılacak, veri biçiminin aynı kalması hedefleniyor.
 
 Bilinen kısıtlar:
+- rclone'un ortak Google client_id'sinin 2026'da kapatılması bekleniyor. `gdrive` uzağınız için kendi client_id'nizi oluşturmanız gerekebilir.
 - Bir görevin adı oluşturulduktan sonra değiştirilemez.
 - Mail sekmesi en yeni 25 maili ve en yeni 20 okunmamış maili gösterir.
 - Maili tarayıcıda açan bağlantı henüz gerçek bir masaüstünde denenmedi.
