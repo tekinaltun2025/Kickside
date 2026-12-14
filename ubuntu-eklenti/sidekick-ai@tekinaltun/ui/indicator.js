@@ -5,7 +5,15 @@ import GObject from 'gi://GObject';
 import St from 'gi://St';
 import * as PanelMenu from 'resource:///org/gnome/shell/ui/panelMenu.js';
 
-export const Indicator = GObject.registerClass(
+// Her sürüm klasörü kendi modülünü yükler; GType adı sürüme özgü olmazsa ikinci kayıt "already registered" der.
+const TYPE_SUFFIX = (() => {
+    let h = 5381;
+    for (const c of import.meta.url)
+        h = ((h * 33) ^ c.charCodeAt(0)) >>> 0;
+    return h.toString(16);
+})();
+
+export const Indicator = GObject.registerClass({GTypeName: `SidekickAiIndicator_${TYPE_SUFFIX}`},
 class SidekickAiIndicator extends PanelMenu.Button {
     _init(iconPath) {
         super._init(0.5, 'Sidekick AI', false);

@@ -1,9 +1,12 @@
 // Ayarlar ve sekme görünürlüğü. Saf modül.
+import {clampSize} from './size.js';
+
 export const THEMES = ['system', 'light', 'dark'];
 
 export const MAIL_FILTERS = ['all', 'read', 'unread'];
 
-export const defaultSettings = () => ({theme: 'system', showMail: true, showCal: true, voiceReply: true, mailFilter: 'all'});
+export const defaultSettings = () => ({theme: 'system', showMail: true, showCal: true, voiceReply: true, mailFilter: 'all',
+    sizeLeft: 0, sizeRight: 0, listHeight: null, driveBackup: true});
 
 // Bu sürümün tanımadığı alanlar (yeni sürümden gelmiş olabilir) kaybolmasın diye aynen taşınır.
 export function extras(raw, known) {
@@ -27,6 +30,8 @@ export function cleanSettings(raw) {
         showCal: bool(raw.showCal, d.showCal),
         voiceReply: bool(raw.voiceReply, d.voiceReply),
         mailFilter: MAIL_FILTERS.includes(raw.mailFilter) ? raw.mailFilter : d.mailFilter,
+        ...clampSize(raw),
+        driveBackup: bool(raw.driveBackup, d.driveBackup),
         ...extras(raw, Object.keys(d)),
     };
 }

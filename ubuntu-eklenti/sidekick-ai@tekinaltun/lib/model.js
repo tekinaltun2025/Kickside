@@ -52,9 +52,17 @@ export const MIGRATIONS = {};
 
 export const emptyData = () => ({version: CURRENT_VERSION, tasks: [], notes: [], settings: defaultSettings(), importedLegacy: false});
 
-const TASK_KEYS = ['id', 'title', 'date', 'time', 'tag', 'remind', 'done', 'doneAt', 'notifiedFor'];
+const TASK_KEYS = ['id', 'title', 'date', 'time', 'tag', 'remind', 'done', 'doneAt', 'notifiedFor', 'subtasks'];
+const SUB_KEYS = ['id', 'title', 'done'];
 const NOTE_KEYS = ['id', 'body', 'updatedAt'];
 const TOP_KEYS = ['version', 'tasks', 'notes', 'settings', 'importedLegacy'];
+
+// Alt görev: {id, title (boş değil), done}. Geçersiz öğe düşer; tanınmayan alanlar korunur.
+function cleanSubtask(s) {
+    if (!s || typeof s !== 'object' || typeof s.id !== 'string' || typeof s.title !== 'string' || !s.title.trim())
+        return null;
+    return {id: s.id, title: s.title, done: !!s.done, ...extras(s, SUB_KEYS)};
+}
 
 function cleanTask(t) {
     if (!t || typeof t.id !== 'string' || typeof t.title !== 'string' || !isDateStr(t.date))
@@ -66,6 +74,7 @@ function cleanTask(t) {
         remind: !!t.remind, done: !!t.done,
         doneAt: typeof t.doneAt === 'string' ? t.doneAt : null,
         notifiedFor: typeof t.notifiedFor === 'string' ? t.notifiedFor : '',
+        subtasks: Array.isArray(t.subtasks) ? t.subtasks.map(cleanSubtask).filter(Boolean) : [],
         ...extras(t, TASK_KEYS),
     };
 }
@@ -86,7 +95,15 @@ export function sanitizeReport(raw, version = CURRENT_VERSION) {
         return null;
     if (!Array.isArray(raw.tasks) || !Array.isArray(raw.notes))
         return null;
-    const tasks = raw.tasks.map(cleanTask).filter(Boolean);
+    const tasks = [];
+    let droppedSubs = 0;
+    for (const rt of raw.tasks) {
+        const t = cleanTask(rt);
+        if (!t) continue;
+        tasks.push(t);
+        if (Array.isArray(rt.subtasks))
+            droppedSubs += rt.subtasks.length - t.subtasks.length;
+    }
     const notes = raw.notes.map(cleanNote).filter(Boolean);
     return {
         data: {
@@ -98,7 +115,7 @@ export function sanitizeReport(raw, version = CURRENT_VERSION) {
             importedLegacy: raw.importedLegacy === true,
             ...extras(raw, TOP_KEYS),
         },
-        dropped: raw.tasks.length - tasks.length + raw.notes.length - notes.length,
+        dropped: raw.tasks.length - tasks.length + raw.notes.length - notes.length + droppedSubs,
     };
 }
 
@@ -124,7 +141,7 @@ export function addTask(data, parsed, now) {
         time: parsed.time || '',
         tag: parsed.tag || '',
         remind: !!parsed.time,
-        done: false, doneAt: null, notifiedFor: '',
+        done: false, doneAt: null, notifiedFor: '', subtasks: [],
     };
     data.tasks.push(t);
     return t;
@@ -178,6 +195,43 @@ export function restoreTask(data, rec) {
     data.tasks.splice(Math.min(rec.index, data.tasks.length), 0, rec.item);
 }
 
+// ---- alt görevler (tek seviye) ----------------------------------------------
+export function addSubtask(data, taskId, title) {
+    const t = task(data, taskId);
+    const text = String(title ?? '').trim();
+    if (!t || !text) return null;
+    t.subtasks ??= [];
+    const s = {id: nextId(t.subtasks, 's'), title: text, done: false};
+    t.subtasks.push(s);
+    return s;
+}
+
+export function toggleSubtask(data, taskId, subId) {
+    const s = task(data, taskId)?.subtasks?.find(x => x.id === subId);
+    if (!s) return null;
+    s.done = !s.done;
+    return s;
+}
+
+// Geri alma kaydı: {taskId, index, item}
+export function deleteSubtask(data, taskId, subId) {
+    const list = task(data, taskId)?.subtasks;
+    const index = list ? list.findIndex(x => x.id === subId) : -1;
+    if (index < 0) return null;
+    const [item] = list.splice(index, 1);
+    return {taskId, index, item};
+}
+export function restoreSubtask(data, rec) {
+    const t = task(data, rec.taskId);
+    if (!t) return false;
+    t.subtasks ??= [];
+    // Silinenin kimliği arada yeniden verilmişse çakışmasın.
+    if (t.subtasks.some(x => x.id === rec.item.id))
+        rec.item.id = nextId(t.subtasks, 's');
+    t.subtasks.splice(Math.min(rec.index, t.subtasks.length), 0, rec.item);
+    return true;
+}
+
 // ---- notlar ----------------------------------------------------------------
 export function addNote(data, title, now) {
     const n = {id: nextId(data.notes, 'n'), body: `# ${title}`, updatedAt: now.toISOString()};
@@ -226,7 +280,8 @@ export function dueCount(data, now) {
 }
 
 export function matchTask(t, q) {
-    return !q || low(t.title).includes(q) || low(t.tag).includes(q.replace('#', ''));
+    return !q || low(t.title).includes(q) || low(t.tag).includes(q.replace('#', '')) ||
+        (t.subtasks ?? []).some(s => low(s.title).includes(q));
 }
 
 const byWhen = (a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : (a.time || '99') < (b.time || '99') ? -1 : (a.time || '99') > (b.time || '99') ? 1 : 0);

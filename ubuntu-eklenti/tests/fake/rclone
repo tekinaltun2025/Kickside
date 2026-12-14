@@ -1,0 +1,43 @@
+#!/usr/bin/python3
+# SAHTE "rclone" (yalnızca sınama). Gerçek Drive'a asla dokunmaz.
+# Senaryo: FAKE_RCLONE_SCENARIO = ok | fail | timeout | no-remote. Kayıt klasörü: FAKE_RCLONE_DIR.
+#   rcat <uzak:klasör/ad>: stdin'i $FAKE_RCLONE_DIR/<ad> dosyasına yazar (ikinci yükleme üzerine yazar).
+#   Her çağrı $FAKE_RCLONE_DIR/calls.jsonl içine {argv} satırı olarak eklenir.
+import json, os, sys, time
+
+scn = os.environ.get('FAKE_RCLONE_SCENARIO', 'ok')
+d = os.environ.get('FAKE_RCLONE_DIR')
+argv = sys.argv[1:]
+if d:
+    os.makedirs(d, exist_ok=True)
+    with open(os.path.join(d, 'calls.jsonl'), 'a') as f:
+        f.write(json.dumps({'argv': argv, 'scenario': scn}) + '\n')
+
+# Gerçek rclone gibi stderr'e ortak client_id bildirimi yazar; çıkış kodu yine 0.
+sys.stderr.write('NOTICE: Google Drive: Making a client_id is recommended RAW-STDERR-SECRET\n')
+
+if argv[:1] == ['listremotes']:
+    if scn == 'no-remote':
+        sys.stdout.write('other:\n')
+    else:
+        sys.stdout.write('other:\ngdrive:\n')
+    sys.exit(0)
+
+if argv[:1] == ['rcat'] and len(argv) == 2:
+    if d:
+        with open(os.path.join(d, 'rcat.pid'), 'w') as f:
+            f.write(str(os.getpid()))
+    if scn == 'timeout':
+        time.sleep(600)
+    data = sys.stdin.buffer.read() if scn != 'fail' else b''
+    if scn == 'fail':
+        sys.stderr.write('Failed to copy: couldn\'t connect\n')
+        sys.exit(1)
+    if d:
+        name = argv[1].split('/')[-1]
+        with open(os.path.join(d, name), 'wb') as f:
+            f.write(data)
+    sys.exit(0)
+
+sys.stderr.write('fake rclone: unsupported command\n')
+sys.exit(2)

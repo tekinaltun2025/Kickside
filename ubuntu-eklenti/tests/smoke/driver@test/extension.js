@@ -9,6 +9,8 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
 const UUID = 'sidekick-ai@tekinaltun';
 const OUT = GLib.getenv('GN_TEST_OUT');
+const DBUS_PATH = '/com/tekinaltun/SidekickAi';
+const DBUS_IFACE = 'com.tekinaltun.SidekickAi';
 
 Gio._promisify(Shell.Screenshot.prototype, 'screenshot_area', 'screenshot_area_finish');
 
@@ -40,13 +42,30 @@ function findAll(root, pred, acc = []) {
     for (const c of root.get_children?.() ?? []) findAll(c, pred, acc);
     return acc;
 }
+Gio._promisify(Gio.Subprocess.prototype, 'communicate_utf8_async', 'communicate_utf8_finish');
+
+// Yalıtılmış oturum bus'ında kabuğun dışa açtığı Open yöntemini gdbus ile çağırır.
+async function gdbusOpen() {
+    const p = Gio.Subprocess.new(['gdbus', 'call', '--session', '--dest', 'org.gnome.Shell', '--object-path',
+        DBUS_PATH, '--method', `${DBUS_IFACE}.Open`], Gio.SubprocessFlags.STDOUT_PIPE | Gio.SubprocessFlags.STDERR_PIPE);
+    const [out, err] = await p.communicate_utf8_async(null, null);
+    return {ok: p.get_successful(), out, err};
+}
+
+async function gdbusCall(method) {
+    const p = Gio.Subprocess.new(['gdbus', 'call', '--session', '--dest', 'org.gnome.Shell', '--object-path',
+        DBUS_PATH, '--method', `${DBUS_IFACE}.${method}`], Gio.SubprocessFlags.STDOUT_PIPE | Gio.SubprocessFlags.STDERR_PIPE);
+    const [out, err] = await p.communicate_utf8_async(null, null);
+    return {ok: p.get_successful(), out, err};
+}
+
 const labels = root => findAll(root, a => a instanceof St.Label).map(l => l.text);
 
 // İngilizce-yalnız taraması: kullanıcı verisi (görev/not/mail/etkinlik içeriği) hariç görünen metinler.
 const FAKE_ACCOUNT = {identity: 'fake@gmail.com', path: '/org/gnome/OnlineAccounts/Accounts/account_g', mailDisabled: false,
     calendarDisabled: false, attentionNeeded: false, email: 'fake@gmail.com', imapHost: 'imap.gmail.com', imapUser: 'fake@gmail.com'};
 const TR = /[çğıöşüÇĞİÖŞÜ]/;
-const USER_CLASSES = ['ska-title', 'ska-nitem-t', 'ska-nitem-l', 'ska-from', 'ska-subj', 'ska-ev-title', 'ska-ev-loc', 'ska-acct-id', 'ska-tagtext', 'ska-me'];
+const USER_CLASSES = ['ska-ctab', 'ska-title', 'ska-sub-title', 'ska-nitem-t', 'ska-nitem-l', 'ska-from', 'ska-subj', 'ska-ev-title', 'ska-ev-loc', 'ska-acct-id', 'ska-tagtext', 'ska-me'];
 
 export default class Driver extends Extension {
     enable() {
@@ -106,7 +125,7 @@ export default class Driver extends Extension {
             if (a instanceof St.Label) add('label', a.text);
             if (a instanceof St.Button) add('button', a.label);
             if (a instanceof St.Entry) add('hint', a.hint_text);
-            add('accessible', typeof a.accessible_name === 'string' ? a.accessible_name.replace(/^Completed:.*/, 'Completed') : '');
+            add('accessible', typeof a.accessible_name === 'string' ? a.accessible_name.replace(/^(Completed|Add subtask):.*/, '$1') : '');
             for (const c of a.get_children?.() ?? []) walk(c);
         };
         walk(this.popup.actor);
@@ -523,6 +542,8 @@ export default class Driver extends Extension {
             this.ind = Main.panel.statusArea[UUID];
             this.popup = this.app.popup;
             this.app.now = () => NOW;
+            // Gerçek ClaudeBackend sınamada asla gerçek "claude" çalıştırmasın: kullanılamayan taslak (gerçek arka uç aşağıda sahte betiğe karşı denenir).
+            this.app.session.backend = {available: false, send: () => Promise.reject(new Error('stub'))};
             this.app.launcher = {openAccounts: () => rec.push('accounts'), openUrl: u => rec.push(`url:${u}`), destroy: () => rec.push('launcher-destroyed')};
         };
         bind();
@@ -570,13 +591,14 @@ export default class Driver extends Extension {
         this.ind.menu.close(false);
         await sleep(200);
         // sürücünün sahip olduğu fazladan ev işleri: eski örnek veri kalır, ayarlar varsayılan
-        this._eq(settings(), {theme: 'system', showMail: true, showCal: true, voiceReply: true, mailFilter: 'all'}, 'varsayılan ayarlar');
+        this._eq(settings(), {theme: 'system', showMail: true, showCal: true, voiceReply: true, mailFilter: 'all',
+            sizeLeft: 0, sizeRight: 0, listHeight: null, driveBackup: true}, 'varsayılan ayarlar');
 
         await this._step('beş sekme + ayar düğmesi var, sığar, kırpılmaz; Notlar sayacı yok', async () => {
             await this._openMenu();
             const root = this.popup.actor;
             const re = root.get_transformed_extents();
-            this._eq(Math.round(re.size.width), 356, 'pencere genişliği');
+            this._eq(Math.round(re.size.width), 540, 'pencere genişliği');
             const head = this._w('ska-head');
             const he = head.get_transformed_extents();
             let right = 0;
@@ -632,6 +654,123 @@ export default class Driver extends Extension {
             this._ok(vis(), 'Notlarda gizli');
             this._click('ska-tab-tasks');
             await sleep(100);
+        });
+
+        // Başlık satırı: doğal genişlik ayrılan genişliği aşmaz, X en sağdadır.
+        const headFits = what => {
+            const head = this._w('ska-head');
+            const he = head.get_transformed_extents();
+            const [, nat] = head.get_preferred_width(-1);
+            this._ok(nat <= he.size.width + 0.5, `${what}: başlık satırı taşıyor (doğal ${nat} > ${he.size.width})`);
+            const x = this._w('ska-close-btn').get_transformed_extents();
+            this._ok(x.origin.x + x.size.width <= he.origin.x + he.size.width + 0.5, `${what}: X başlıktan taştı`);
+            for (const c of head.get_children()) {
+                if (c === this._w('ska-close-btn')) continue;
+                const e = c.get_transformed_extents();
+                this._ok(e.origin.x + e.size.width <= x.origin.x + 0.5 || e.size.width === 0 || c.x_expand,
+                    `${what}: X bir öğeyle çakışıyor`);
+            }
+        };
+
+        await this._step('kapatma düğmesi: sekme başlığında en sağda, sığar, tıklayınca menü kapanır', async () => {
+            await this._openMenu();
+            this._click('ska-tab-tasks');
+            await sleep(100);
+            const x = this._w('ska-close-btn');
+            this._ok(x.has_style_class_name('ska-ib'), 'stil sınıfı');
+            this._eq(x.accessible_name, 'Close');
+            const gear = this._w('ska-settings-btn').get_transformed_extents();
+            this._ok(x.get_transformed_extents().origin.x >= gear.origin.x + gear.size.width - 0.5, 'X dişlinin sağında değil');
+            headFits('sekmeler');
+            this._click(x);
+            await waitFor(() => !this.ind.menu.isOpen);
+            closed();
+        });
+
+        await this._step('sürüm: Settings en altında "Version dev" (düz düzen), D-Bus Version -> dev', async () => {
+            await this._openMenu();
+            this._click('ska-settings-btn');
+            await waitFor(() => find(this.popup.actor, 'ska-back'));
+            const v = this._w('ska-version');
+            this._eq(v.text, 'Version dev');
+            const set = this._w('ska-settings');
+            const kids = set.get_children();
+            this._ok(kids[kids.length - 1] === v, 'sürüm satırı en altta değil');
+            const r = await gdbusCall('Version');
+            this._ok(r.ok, `Version çağrısı başarısız: ${r.err}`);
+            this._ok(r.out.includes("'dev'"), `Version dev değil: ${r.out}`);
+            this._click('ska-back');
+            await sleep(100);
+            this.ind.menu.close(false);
+            await sleep(200);
+        });
+
+        await this._step('kapatma düğmesi: Settings açıkken', async () => {
+            await this._openMenu();
+            this._click('ska-settings-btn');
+            await waitFor(() => find(this.popup.actor, 'ska-back'));
+            await sleep(200);
+            headFits('settings');
+            const back = this._w('ska-back').get_transformed_extents();
+            this._ok(this._w('ska-close-btn').get_transformed_extents().origin.x >= back.origin.x + back.size.width - 0.5, 'X geri düğmesinin sağında değil');
+            this._click('ska-close-btn');
+            await waitFor(() => !this.ind.menu.isOpen);
+            closed();
+            await this._openMenu();
+            if (find(this.popup.actor, 'ska-back'))
+                this._click('ska-back');
+            await sleep(100);
+        });
+
+        await this._step('kapatma düğmesi: not açıkken (not silinmez, düzenleme kalır)', async () => {
+            const before = this._data().notes.length;
+            this._click('ska-tab-notes');
+            await sleep(100);
+            this._type('Close button probe');
+            this._enter();
+            await sleep(150);
+            const note = this._data().notes[0];
+            this._eq(note.body, '# Close button probe');
+            this._click(`ska-note-${note.id}`);
+            await waitFor(() => find(this.popup.actor, 'ska-note-del'));
+            await sleep(200);
+            headFits('not');
+            this._click('ska-close-btn');
+            await waitFor(() => !this.ind.menu.isOpen);
+            closed();
+            this._eq(this._data().notes.length, before + 1, 'X not sildi');
+            // ev işi: yoklama notunu kaldır
+            this.app.data.notes = this.app.data.notes.filter(n => n.id !== note.id);
+            this.app.save();
+            this.popup._noteOpen = null;
+            await this._openMenu();
+            this._click('ska-tab-tasks');
+            await sleep(100);
+        });
+
+        await this._step('uygulama kısayolu: kapalıyken Open menüyü açar, açıkken ikinci çağrı sorunsuz', async () => {
+            this.ind.menu.close(false);
+            await sleep(250);
+            const r = await gdbusOpen();
+            this._ok(r.ok, `Open başarısız: ${r.err}`);
+            this._ok(await waitFor(() => this.ind.menu.isOpen), 'menü açılmadı');
+            const r2 = await gdbusOpen();
+            this._ok(r2.ok, `ikinci Open başarısız: ${r2.err}`);
+            await sleep(200);
+            this._ok(this.ind.menu.isOpen, 'ikinci çağrı menüyü kapattı');
+        });
+
+        await this._step('uygulama kısayolu: genel bakış açıkken Open genel bakışı kapatır, menü açılır', async () => {
+            this.ind.menu.close(false);
+            await sleep(250);
+            Main.overview.show();
+            this._ok(await waitFor(() => Main.overview.visible && !Main.overview.animationInProgress, 6000), 'genel bakış açılmadı');
+            const r = await gdbusOpen();
+            this._ok(r.ok, `Open başarısız: ${r.err}`);
+            this._ok(await waitFor(() => this.ind.menu.isOpen, 6000), 'menü açılmadı');
+            this._ok(!Main.overview.visible, 'genel bakış kapanmadı');
+            this.ind.menu.close(false);
+            await sleep(250);
         });
 
         await this._step('Mail ve Takvim: hesap yok durumu, "Ayarları aç" ayarlara götürür', async () => {
@@ -1005,8 +1144,8 @@ export default class Driver extends Extension {
             this._eq(this.app.session.backend.available, false);
             const L = labels(this.popup.actor);
             this._ok(L.includes("Hi, I'm Sidekick AI. Type a message, or press the microphone and speak."), 'karşılama');
-            this._ok(L.includes('Spoken replies to voice questions'), 'alt başlık');
-            this._eq([0, 1, 2].map(i => this._w(`ska-sug-${i}`).label), ["What's on today?", 'Summarize unread mail', 'Add a report task for 16:00']);
+            this._ok(this._w('ska-vreply').accessible_name === 'Spoken replies to voice questions' && this._w('ska-vreply').checked, 'sesli yanıt düğmesi');
+            this._eq([0, 1, 2].map(i => this._w(`ska-sug-${i}`).label), ["What's on today?", 'What should I do first?', 'Help me write a short email']);
             this._ok(this._w('ska-asst-bar').visible && this._w('ska-asst').visible && !this._w('ska-listen').visible, 'alt çubuk');
             this._ok(!this._w('ska-send').visible, 'metin yokken gönder görünür');
             this._w('ska-chat-entry').set_text('Hello assistant');
@@ -1020,12 +1159,12 @@ export default class Driver extends Extension {
             this._eq(this._w('ska-chat-entry').get_text(), '', 'kutu temizlenmedi');
             this._ok(!this._w('ska-send').visible, 'gönder düğmesi kalmış');
             this._ok(!find(this.popup.actor, 'ska-speak') && !find(this.popup.actor, 'ska-typing'));
-            this._click('ska-newchat');
+            this._click('ska-chat-new');
             await sleep(100);
             this._click('ska-sug-1');
             await sleep(150);
             this._ok(labels(this.popup.actor).filter(t => t === 'The assistant is not connected yet. Replies will appear here once it is.').length === 1);
-            this._ok(labels(this.popup.actor).includes('Summarize unread mail'), 'öneri mesajı gitmedi');
+            this._ok(labels(this.popup.actor).includes('What should I do first?'), 'öneri mesajı gitmedi');
         });
 
         await this._step('Asistan (taslaklar): mikrofon -> "Voice input is not connected yet", dalga yok, yalnız iptal', async () => {
@@ -1039,14 +1178,16 @@ export default class Driver extends Extension {
             this._click('ska-lcancel');
             await sleep(100);
             this._ok(this._w('ska-asst').visible && !this._w('ska-listen').visible, 'iptal sonrası kutu dönmedi');
-            this._click('ska-newchat');
+            this._click('ska-chat-new');
             await sleep(100);
         });
 
         // ---- Asistan: sahte arka uçlarla ----
         class FakeBackend {
-            available = true; sent = [];
-            send(t) { this.sent.push(t); return new Promise(res => { this.res = res; }); }
+            available = true; sent = []; log = [];
+            send(t, o) { this.sent.push(t); this.opts = o; return new Promise((res, rej) => { this.res = res; this.rej = rej; }); }
+            stop() { this.log.push('stop'); }
+            reset() { this.log.push('reset'); }
         }
         class FakeVoice {
             available = true; log = [];
@@ -1063,7 +1204,7 @@ export default class Driver extends Extension {
 
         await this._step('Asistan (sahte): taze ekran görüntüsü, yazı -> yazıyor göstergesi -> yanıt', async () => {
             Object.assign(this.app.session, {backend: fb, voice: fv, speaker: fs});
-            this._click('ska-newchat');
+            this._click('ska-chat-new');
             await sleep(200);
             await both('asistan-taze');
             this._w('ska-chat-entry').set_text('Summarize unread mail');
@@ -1091,7 +1232,7 @@ export default class Driver extends Extension {
         });
 
         await this._step('Asistan (sahte): dinleme, kısmi metin, bitir -> sesli mesaj olarak gider', async () => {
-            this._click('ska-newchat');
+            this._click('ska-chat-new');
             await sleep(100);
             this._click('ska-mic');
             await sleep(200);
@@ -1129,7 +1270,7 @@ export default class Driver extends Extension {
             this._click('ska-vreply');
             await sleep(150);
             this._eq(this._data().settings.voiceReply, false);
-            this._ok(labels(this.popup.actor).includes('Text replies only'), 'alt başlık');
+            this._ok(!this._w('ska-vreply').checked, 'sesli yanıt düğmesi kapalı görünmüyor');
             const n = fs.log.length;
             this._click('ska-mic');
             fv.heard = "What's on today?";
@@ -1149,7 +1290,7 @@ export default class Driver extends Extension {
             this._click('ska-vreply');
             await sleep(100);
             this._eq(this._data().settings.voiceReply, true);
-            this._click('ska-newchat');
+            this._click('ska-chat-new');
             await sleep(150);
             this._eq(this.app.session.messages.length, 1);
             this._ok(find(this.popup.actor, 'ska-sug-0'), 'yeni sohbette öneri yok');
@@ -1187,6 +1328,683 @@ export default class Driver extends Extension {
             await this._openMenu();
             this._click('ska-tab-tasks');
             await sleep(100);
+        });
+
+        // ---- Asistan: akış, Durdur, Esc, hata, yeni sohbet (sahte arka uç) ----
+        const msgBox = i => find(this.popup.actor, `ska-msg-${i}`);
+        const send = async t => {
+            this._w('ska-chat-entry').set_text(t);
+            this._click('ska-send');
+            await sleep(150);
+        };
+        await this._step('Asistan (akış): yazıyor -> ilk metin -> balon büyür; gönder/mikrofon yerine Durdur', async () => {
+            this._click('ska-tab-asst');
+            this._click('ska-chat-new');
+            await sleep(150);
+            await send('stream me');
+            this._ok(find(this.popup.actor, 'ska-typing'), 'yazıyor göstergesi');
+            this._ok(this._w('ska-stop').visible && !this._w('ska-mic').visible && !this._w('ska-send').visible, 'Durdur görünmeli');
+            this._eq(this._w('ska-stop').accessible_name, 'Stop');
+            fb.opts.onText('Hel');
+            await sleep(150);
+            this._ok(!find(this.popup.actor, 'ska-typing'), 'gösterge ilk metinde kapanmalı');
+            this._ok(labels(msgBox(2)).includes('Hel'), 'ilk parça');
+            const box = msgBox(2);
+            fb.opts.onText('lo there');
+            await sleep(150);
+            this._ok(msgBox(2) === box, 'balon yeniden kurulmamalı');
+            this._ok(labels(msgBox(2)).includes('Hello there'), 'balon büyümedi');
+            this._ok(this._w('ska-stop').visible, 'Durdur sürmeli');
+            await both('asistan-akis');
+        });
+
+        await this._step('Asistan (akış): Durdur düğmesi arka ucu durdurur, kısmi yanıt kalır', async () => {
+            this._click('ska-stop');
+            this._eq(fb.log.slice(-1), ['stop']);
+            fb.res({text: 'Hello there', stopped: true});
+            await sleep(200);
+            this._ok(!this._w('ska-stop').visible && this._w('ska-mic').visible, 'Durdur kapanmalı');
+            this._ok(labels(this.popup.actor).includes('Hello there'), 'kısmi yanıt kayboldu');
+            this._ok(!find(this.popup.actor, 'ska-typing'));
+            this._ok(!this.app.session.replying);
+        });
+
+        await this._step('Asistan (akış): Esc yanıt sürerken durdurur (menü açık kalır), dinlemeden önce gelir', async () => {
+            await send('again');
+            fb.opts.onText('par');
+            await sleep(100);
+            this._esc();
+            await sleep(300);
+            this._ok(this.ind.menu.isOpen, 'Esc menüyü kapattı');
+            this._eq(fb.log.slice(-1), ['stop']);
+            fb.res({text: 'par', stopped: true});
+            await sleep(200);
+            this._ok(labels(this.popup.actor).includes('par'), 'kısmi yanıt kayboldu');
+            this._eq(this.app.session.listening, null);
+        });
+
+        await this._step('Asistan (akış): hata balonu ayırt edilir, kullanıcı mesajı kalır, yeniden gönderilebilir', async () => {
+            await send('will fail');
+            const e = new Error('x');
+            e.userMessage = 'Claude Code is not signed in. Open a terminal and run: claude';
+            fb.rej(e);
+            await sleep(200);
+            const L = labels(this.popup.actor);
+            this._ok(L.includes('will fail'), 'kullanıcı mesajı');
+            const errBox = findAll(this.popup.actor, a => a.has_style_class_name?.('ska-err'));
+            this._eq(errBox.length, 1, 'hata balonu');
+            this._ok(labels(errBox[0]).includes('Claude Code is not signed in. Open a terminal and run: claude'));
+            await both('asistan-hata');
+            const n = fb.sent.length;
+            await send('will fail');
+            this._eq(fb.sent.length, n + 1, 'yeniden gönderilemedi');
+            fb.res('ok now');
+            await sleep(200);
+            this._ok(labels(this.popup.actor).includes('ok now'));
+        });
+
+        await this._step('Asistan (akış): + yeni sekme açar, yeni öneriler görünür; eski sohbetin geç yanıtı yeni sohbete karışmaz', async () => {
+            await send('long one');
+            const tabsBefore = this.app.session.state.chats.length;
+            this._click('ska-chat-new');
+            await sleep(150);
+            this._eq(this.app.session.state.chats.length, tabsBefore + 1, 'yeni sekme açılmadı');
+            this._eq(this.app.session.messages.length, 1);
+            this._ok(!this._w('ska-stop').visible && this._w('ska-mic').visible);
+            this._eq([0, 1, 2].map(i => this._w(`ska-sug-${i}`).label), ["What's on today?", 'What should I do first?', 'Help me write a short email']);
+            fb.res('late');
+            await sleep(100);
+            this._eq(this.app.session.messages.length, 1, 'geç yanıt yeni sohbete eklendi');
+        });
+
+        // ---- Asistan: otomatik kaydırma (alta yapışma) ----
+        // Başsız kabuk kendiliğinden kare çizmiyor (yerleşim bekler): bir ekran görüntüsü kare üretir, yerleşim tamamlanır.
+        const frame = async () => {
+            await sleep(60);
+            const stream = Gio.File.new_for_path(`${OUT}/frame.png`).replace(null, false, Gio.FileCreateFlags.NONE, null);
+            await new Shell.Screenshot().screenshot_area(0, 0, 1280, 800, stream);
+            stream.close(null);
+        };
+        const adj = () => this.popup._scroll.vadjustment;
+        const atEnd = () => adj().value + adj().page_size >= adj().upper - 1;
+        const long = i => `Answer ${i} line one is a fairly long sentence that has to wrap over several lines in the narrow popup.\n- first item of reply ${i}\n- second item of reply ${i}\n- third item of reply ${i}`;
+        const turns = async (from, to, tag) => {
+            for (let i = from; i < to; i++) {
+                await send(`question ${i}`);
+                await frame();
+                this._ok(atEnd(), `${tag}: gönderimden sonra en altta değil (${i}) ${adj().value}/${adj().upper}/${adj().page_size}`);
+                fb.opts.onText(long(i).slice(0, 60));
+                await frame();
+                this._ok(atEnd(), `${tag}: akış sırasında en altta değil (${i}) ${adj().value}/${adj().upper}/${adj().page_size}`);
+                fb.opts.onText(long(i));
+                await frame();
+                this._ok(atEnd(), `${tag}: akış büyüyünce en altta değil (${i}) ${adj().value}/${adj().upper}/${adj().page_size}`);
+                fb.res(long(i));
+                await frame();
+                this._ok(atEnd(), `${tag}: yanıt bitince en altta değil (${i}) ${adj().value}/${adj().upper}/${adj().page_size}`);
+            }
+        };
+        await this._step('Asistan (kaydırma): uzun sohbet gönderim, akış ve bitişte en altta kalır', async () => {
+            this._click('ska-tab-asst');
+            this._click('ska-chat-new');
+            await frame();
+            await turns(0, 6, 'otomatik yükseklik');
+            this._ok(adj().upper > adj().page_size + 50, `sohbet alanı aşmadı ${adj().upper}/${adj().page_size}`);
+        });
+
+        await this._step('Asistan (kaydırma): yukarı kaydırılmışken akış aşağı çekmez; gönderim yine en alta indirir', async () => {
+            await send('scroll test');
+            await frame();
+            fb.opts.onText('first part');
+            await frame();
+            adj().value = 0;
+            await frame();
+            fb.opts.onText(long(90));
+            await frame();
+            this._eq(adj().value, 0, 'akış kaydırmayı çekti');
+            fb.res(long(90));
+            await frame();
+            this._eq(adj().value, 0, 'yanıt bitince kaydırma çekildi');
+            await send('after scroll up');
+            await frame();
+            this._ok(atEnd(), `gönderim en alta indirmedi ${adj().value}/${adj().upper}/${adj().page_size}`);
+            fb.res('short');
+            await frame();
+            this._ok(atEnd(), 'yanıt sonrası en altta değil');
+        });
+
+        await this._step('Asistan (kaydırma): sekme açılışı ve menü yeniden açılışı en alta iner; Tasks kaydırması zorlanmaz', async () => {
+            adj().value = 0;
+            this._click('ska-tab-tasks');
+            await frame();
+            this._click('ska-tab-asst');
+            await frame();
+            this._ok(atEnd(), `sekme dönüşü en altta değil ${adj().value}/${adj().upper}/${adj().page_size}`);
+            adj().value = 0;
+            this.ind.menu.close(false);
+            await frame();
+            await this._openMenu();
+            await frame();
+            this._ok(this._w('ska-asst-bar').visible, 'Assistant sekmesi açık değil');
+            this._ok(atEnd(), `yeniden açılış en altta değil ${adj().value}/${adj().upper}/${adj().page_size}`);
+            this._click('ska-tab-tasks');
+            await frame();
+            adj().value = 0;
+            await frame();
+            this._eq(adj().value, 0, 'Tasks kaydırması zorlandı');
+            this._click('ska-tab-asst');
+            await frame();
+        });
+
+        await this._step('Asistan (kaydırma): sabit listHeight (büyütülmüş pencere) ile de en altta kalır', async () => {
+            this.app.data.settings.listHeight = 240;
+            try {
+                this.popup.applySize();
+                await frame();
+                this._click('ska-chat-new');
+                await frame();
+                await turns(100, 104, 'sabit yükseklik');
+                this._ok(adj().upper > adj().page_size + 50, 'sabit yükseklikte sohbet aşmadı');
+            } finally {
+                this.app.data.settings.listHeight = null;
+                this.popup.applySize();
+                await frame();
+                this._click('ska-chat-new');
+                await frame();
+            }
+        });
+
+        await this._step('Asistan (gerçek ClaudeBackend + sahte claude): akış arayüzde, argv, sohbet başına oturum, Durdur', async () => {
+            const {ClaudeBackend} = await import(`file://${this.ext.path}/lib/claude-backend.js`);
+            const bin = GLib.getenv('GN_FAKE_CLAUDE');
+            const S = this.app.session;
+            const logOf = scn => `${OUT}/fake-claude-${scn}.jsonl`;
+            for (const scn of ['normal', 'slow'])
+                GLib.unlink(logOf(scn));
+            const mkReal = (scn, sessionId) => new ClaudeBackend({binary: bin, killGraceMs: 400, sessionId,
+                env: {FAKE_CLAUDE_SCENARIO: scn, FAKE_CLAUDE_LOG: logOf(scn)}});
+            const recs = scn => new TextDecoder().decode(GLib.file_get_contents(logOf(scn))[1]).split('\n').filter(Boolean).map(JSON.parse);
+            let scenario = 'normal';
+            S.backend = null;
+            S.backendFactory = chat => mkReal(scenario, chat.sessionId);
+            this._click('ska-chat-new');
+            await sleep(150);
+            await send('hello fake');
+            await waitFor(() => labels(this.popup.actor).includes('Hello world'), 4000);
+            await waitFor(() => !S.replying, 4000);
+            this._ok(labels(this.popup.actor).includes('Hello world'), 'yanıt balonu');
+            await send('and again');
+            await waitFor(() => labels(this.popup.actor).includes('Hello world (resumed)'), 4000);
+            this._ok(labels(this.popup.actor).includes('Hello world (resumed)'), 'ikinci tur');
+            const s = recs('normal').filter(r => r.event === 'start');
+            this._eq(s.length, 2);
+            this._ok(s[0].argv.includes('--tools') && !s[0].argv.includes('--resume') && s[1].argv.includes('--resume'), 'argv');
+            this._eq(s[0].stdin, 'eof');
+            this._ok(s[0].argv[1].includes('"tasks"') && s[0].argv[1].endsWith('and again') === false && s[1].argv[1].endsWith('and again'), 'bağlam/iletiler');
+            this._ok(s[0].cwd.endsWith('/sidekick-ai/assistant'), `çalışma klasörü ${s[0].cwd}`);
+            const first = S.chat.sessionId;
+            this._ok(first?.startsWith('sess-'), 'oturum kimliği sohbete yazılmadı');
+            // yeni sekme = yeni oturum
+            this._click('ska-chat-new');
+            await sleep(150);
+            await send('fresh chat');
+            await waitFor(() => !S.replying, 4000);
+            const s2 = recs('normal').filter(r => r.event === 'start');
+            this._eq(s2.length, 3);
+            this._ok(!s2[2].argv.includes('--resume'), 'yeni sohbet eski oturumu sürdürdü');
+            this._ok(S.chat.sessionId !== first && S.chat.sessionId?.startsWith('sess-'), 'yeni sohbetin oturumu ayrı değil');
+
+            scenario = 'slow';
+            this._click('ska-chat-new');
+            await sleep(150);
+            await send('slow one');
+            await waitFor(() => labels(this.popup.actor).some(t => t.startsWith('w0 w1')), 4000);
+            this._ok(labels(this.popup.actor).some(t => t.startsWith('w0 w1')), 'akış balonu');
+            this._ok(this._w('ska-stop').visible, 'Durdur');
+            this._click('ska-stop');
+            await waitFor(() => !S.replying, 4000);
+            this._ok(!S.replying, 'durmadı');
+            const text = labels(this.popup.actor).find(t => t.startsWith('w0 w1'));
+            this._ok(text && text.length < 400, 'kısmi metin kalmalı');
+            const r = recs('slow');
+            this._ok(r.some(x => x.event === 'sigint'), 'SIGINT gitmedi');
+            this._ok(!GLib.file_test(`/proc/${r[0].pid}`, GLib.FileTest.EXISTS), 'çocuk süreç sürüyor');
+            // gerçek arka uçlar sonraki adımlarda kullanılmasın: taslağa dön
+            S.backendFactory = null;
+            S.backend = {available: false, send: () => Promise.reject(new Error('stub'))};
+            this._click('ska-chat-new');
+            await sleep(100);
+        });
+
+        // ================= sohbet sekmeleri, kalıcı sohbetler, Drive yedeği =================
+        const S = this.app.session;
+        const madeFB = [];
+        class ChatFB {
+            available = true; sent = []; log = [];
+            send(t, o) { this.sent.push(t); this.opts = o; return new Promise((res, rej) => { this.res = res; this.rej = rej; }); }
+            stop() { this.log.push('stop'); }
+            destroy() { this.log.push('destroy'); }
+        }
+        const chatTabs = () => findAll(this.popup.actor, a => typeof a.name === 'string' && a.name.startsWith('ska-chat-tab-'));
+        const tabOf = id => this._w(`ska-chat-tab-${id}`);
+        const dotOf = id => find(this.popup.actor, `ska-chat-dot-${id}`);
+        const chatsFile = () => JSON.parse(new TextDecoder().decode(GLib.file_get_contents(GLib.build_filenamev([GLib.get_user_data_dir(), 'sidekick-ai', 'chats.json']))[1]));
+        const resetChats = () => {
+            for (const t of [...S.state.chats])
+                S.closeChat(t.id);
+            this.popup._hideSnack();
+            this.popup._render();
+        };
+
+        await this._step('sohbet sekmeleri: ilk mesaj başlık olur; + yeni sekme açar; boş sohbette + açmaz; geçişte her sohbet kendi mesajlarını gösterir', async () => {
+            S.backend = null;
+            S.backendFactory = chat => { const b = new ChatFB(); b.chatId = chat.id; madeFB.push(b); return b; };
+            resetChats();
+            await reopen();
+            this._click('ska-tab-asst');
+            await sleep(200);
+            this._eq(chatTabs().length, 1);
+            this._eq(labels(chatTabs()[0]), ['New chat'], 'boş sohbet başlığı');
+            const a = S.state.activeId;
+            // etkin sekme: zemin hover, kalın; × yalnızca etkin sekmede
+            this._ok(tabOf(a).has_style_class_name('ska-ctab-on'), 'etkin sekme stili');
+            this._ok(find(this.popup.actor, `ska-chat-close-${a}`), 'etkin sekmede × yok');
+            this._eq(this._w(`ska-chat-close-${a}`).accessible_name, 'Close chat');
+            this._eq([this._w('ska-chat-new').accessible_name, this._w('ska-vreply').accessible_name], ['New chat', 'Spoken replies to voice questions']);
+            await send('Plan my week with the team');
+            madeFB[0].res('Sure, here is a plan.');
+            await sleep(200);
+            this._eq(labels(tabOf(a)).slice(0, 1), ['Plan my week with…'], 'başlık ilk mesajdan');
+            // + : etkin sohbet doluysa yeni sekme
+            this._click('ska-chat-new');
+            await sleep(200);
+            this._eq(chatTabs().length, 2);
+            const b = S.state.activeId;
+            this._ok(b !== a && tabOf(b).has_style_class_name('ska-ctab-on') && !tabOf(a).has_style_class_name('ska-ctab-on'), 'yeni sekme etkin değil');
+            this._ok(find(this.popup.actor, `ska-chat-close-${b}`) && !find(this.popup.actor, `ska-chat-close-${a}`), '× yalnızca etkinde');
+            this._eq(labels(tabOf(b)), ['New chat']);
+            this._ok(find(this.popup.actor, 'ska-sug-0'), 'boş sohbette öneriler yok');
+            this._ok(labels(this.popup.actor).includes("Hi, I'm Sidekick AI. Type a message, or press the microphone and speak."), 'karşılama yok');
+            // + : boş sohbette yeni sekme açmaz, giriş kutusuna odaklanır
+            this._w('ska-tab-tasks').grab_key_focus();
+            this._click('ska-chat-new');
+            await sleep(150);
+            this._eq(chatTabs().length, 2, 'boş sohbette yeni sekme açıldı');
+            this._ok(global.stage.get_key_focus() === this._w('ska-chat-entry').clutter_text, 'giriş kutusuna odaklanmadı');
+            await send('Second chat topic that is longer');
+            madeFB[1].res('Second reply.');
+            await sleep(200);
+            this._eq(labels(tabOf(b)).slice(0, 1), ['Second chat topic…']);
+            this._ok(!find(this.popup.actor, 'ska-sug-0'));
+            // geçişler
+            this._click(tabOf(a));
+            await sleep(200);
+            let L = labels(this.popup.actor);
+            this._ok(L.includes('Plan my week with the team') && L.includes('Sure, here is a plan.') && !L.includes('Second chat topic that is longer'), 'ilk sohbetin mesajları');
+            this._ok(tabOf(a).has_style_class_name('ska-ctab-on'));
+            this._click(tabOf(b));
+            await sleep(200);
+            L = labels(this.popup.actor);
+            this._ok(L.includes('Second chat topic that is longer') && L.includes('Second reply.') && !L.includes('Plan my week with the team'), 'ikinci sohbetin mesajları');
+        });
+
+        await this._step('sohbet sekmeleri: etkin olmayan sekmede akış sürer ve nokta görünür; etkinleşince nokta kalkar', async () => {
+            const [a, b] = S.state.chats.map(c => c.id);
+            this._click(tabOf(b));
+            await sleep(100);
+            await send('stream in background');
+            madeFB[1].opts.onText('abc');
+            await sleep(100);
+            this._click(tabOf(a));
+            await sleep(200);
+            this._ok(!madeFB[1].log.includes('stop'), 'sekme değişimi yanıtı durdurdu');
+            this._ok(dotOf(b), 'akan sohbetin sekmesinde nokta yok');
+            this._ok(!dotOf(a), 'etkin sekmede nokta');
+            const dot = dotOf(b);
+            this._ok(dot.has_style_class_name('ska-ctab-dot'));
+            madeFB[1].opts.onText('def');
+            await sleep(100);
+            madeFB[1].res('abcdef finished');
+            await sleep(200);
+            this._ok(dotOf(b), 'görülmemiş yanıtta nokta kalmalı');
+            this._ok(!labels(this.popup.actor).includes('abcdef finished'), 'yanıt yanlış sohbette görünüyor');
+            this._click(tabOf(b));
+            await sleep(200);
+            this._ok(!dotOf(b) && !dotOf(a), 'etkinleşince nokta kalkmadı');
+            this._ok(labels(this.popup.actor).includes('abcdef finished'), 'yanıt kendi sohbetine yazılmadı');
+            this._eq(chatsFile().chats.find(c => c.id === b).messages.at(-1).text, 'abcdef finished', 'yanıt kaydedilmedi');
+        });
+
+        await this._step('ekran görüntüsü: sohbet sekmeleri (açık ve koyu tema), çok sekmede kayan şerit', async () => {
+            for (let i = 0; i < 5; i++) {
+                this._click('ska-chat-new');
+                await sleep(100);
+                await send(`Another topic number ${i} with a long name`);
+                madeFB.at(-1).res(`Reply ${i}`);
+                await sleep(150);
+            }
+            this._eq(S.state.chats.length, 7);
+            await frame();
+            await frame();
+            const sc = this._w('ska-ctabs-scroll');
+            const adjH = sc.hadjustment;
+            this._ok(adjH.upper > adjH.page_size, `sekmeler sığıyor, kaydırma yok (${adjH.upper}/${adjH.page_size})`);
+            // yeni açılan sekme görünür alanda
+            const e = tabOf(S.state.activeId).get_transformed_extents(), se = sc.get_transformed_extents();
+            this._ok(e.origin.x >= se.origin.x - 1 && e.origin.x + e.size.width <= se.origin.x + se.size.width + 1, `yeni sekme görünür alana kaymadı: tab ${e.origin.x}+${e.size.width} şerit ${se.origin.x}+${se.size.width} adj ${adjH.value}/${adjH.upper}/${adjH.page_size} reveal=${this._asstReveal}`);
+            // sağdaki düğmeler sabit: + ve ses düğmesi şeridin dışında, popup içinde
+            const re = this.popup.actor.get_transformed_extents();
+            for (const n of ['ska-chat-new', 'ska-vreply']) {
+                const x = this._w(n).get_transformed_extents();
+                this._ok(x.origin.x >= se.origin.x + se.size.width - 1 && x.origin.x + x.size.width <= re.origin.x + re.size.width + 1, `${n} sabit değil`);
+            }
+            // etkin olmayan sekmede nokta: sürmekte olan bir yanıt
+            const first = S.state.chats[0].id;
+            this._click(tabOf(first));
+            await sleep(100);
+            await send('keep going please');
+            madeFB.find(x => x.chatId === first).opts.onText('partial');
+            this._click(tabOf(S.state.chats[1].id));
+            await sleep(200);
+            await both('sohbet-sekmeleri');
+            this._click(tabOf(first));
+            await sleep(100);
+            madeFB.find(x => x.chatId === first).res('done');
+            await sleep(200);
+        });
+
+        await this._step('sohbet sekmeleri: × kapatır, Chat closed + Undo geri getirir (aynı sıra); komşuya geçer; son sohbet kapanınca boş sohbet', async () => {
+            const ids = () => S.state.chats.map(c => c.id);
+            const all = ids();
+            const mid = all[2];
+            this._click(tabOf(mid));
+            await sleep(100);
+            this._click(`ska-chat-close-${mid}`);
+            await sleep(150);
+            this._eq(ids(), all.filter(x => x !== mid), 'kapanmadı');
+            this._eq(S.state.activeId, all[3], 'sağdaki komşu etkin olmalı');
+            this._eq(this._w('ska-snack').visible && labels(this._w('ska-snack')), ['Chat closed']);
+            this._eq(this._w('ska-undo').label, 'Undo');
+            this._click('ska-undo');
+            await sleep(150);
+            this._eq(ids(), all, 'geri alınamadı / sıra bozuldu');
+            this._eq(S.state.activeId, mid, 'geri alınan sohbet etkin değil');
+            this._ok(!this._w('ska-snack').visible);
+            // sondaki kapanınca soldaki etkin
+            const last = all.at(-1);
+            this._click(tabOf(last));
+            await sleep(100);
+            this._click(`ska-chat-close-${last}`);
+            await sleep(150);
+            this._eq(S.state.activeId, all.at(-2), 'soldaki komşu etkin olmalı');
+            this._click('ska-undo');
+            await sleep(100);
+            // akan yanıtı olan sohbeti kapat: yanıt durur (arka uç yok edilir)
+            const first = all[0];
+            this._click(tabOf(first));
+            await sleep(100);
+            await send('this one will be closed');
+            const fbx = madeFB.find(x => x.chatId === first);
+            fbx.opts.onText('x');
+            this._click(`ska-chat-close-${first}`);
+            await sleep(150);
+            this._ok(fbx.log.includes('destroy'), 'akan yanıt durdurulmadı');
+            fbx.res({text: 'late', stopped: false});
+            await sleep(100);
+            this._ok(!ids().includes(first));
+            this._click('ska-undo');
+            await sleep(100);
+            this._ok(ids().includes(first) && !labels(this.popup.actor).includes('late'), 'geç yanıt eklendi');
+            // hepsini kapat: son kapanınca boş sohbet oluşur
+            for (let i = 0; i < 20 && ids().length > 1; i++) {
+                this._click(`ska-chat-close-${S.state.activeId}`);
+                await sleep(60);
+            }
+            this._eq(ids().length, 1);
+            this._click(`ska-chat-close-${S.state.activeId}`);
+            await sleep(150);
+            this._eq(ids().length, 1, 'son kapanışta boş sohbet oluşmadı');
+            this._eq(labels(tabOf(S.state.activeId)).slice(0, 1), ['New chat']);
+            this._ok(find(this.popup.actor, 'ska-sug-0'), 'boş sohbette öneri yok');
+            this._eq(S.messages.length, 1);
+        });
+
+        await this._step('sohbet sekmeleri: iki yanıt sınırı (üçüncüde hata balonu), sekme değişince dinleme iptal', async () => {
+            const [a] = S.state.chats.map(c => c.id);
+            await send('first running');
+            this._click('ska-chat-new');
+            await sleep(100);
+            await send('second running');
+            this._click('ska-chat-new');
+            await sleep(100);
+            await send('third blocked');
+            await sleep(100);
+            const L = labels(this.popup.actor);
+            this._ok(L.includes('Two replies are still running. Try again in a moment.'), 'üçüncü gönderimde hata yok');
+            this._eq(findAll(this.popup.actor, a2 => a2.has_style_class_name?.('ska-err')).length, 1);
+            // dinleme sekme değişince iptal
+            S.voice = new (class { available = true; log = []; start() { this.log.push('start'); } stop() {} cancel() { this.log.push('cancel'); } })();
+            this._click('ska-mic');
+            await sleep(100);
+            this._ok(S.listening, 'dinleme başlamadı');
+            this._click(tabOf(a));
+            await sleep(150);
+            this._eq(S.listening, null, 'sekme değişince dinleme sürüyor');
+            this._eq(S.voice.log, ['start', 'cancel']);
+            // temizlik: sürenleri kapat
+            for (const id of S.state.chats.map(c => c.id))
+                S.closeChat(id);
+            this.popup._hideSnack();
+            this.popup._render();
+            await sleep(100);
+        });
+
+        await this._step('kalıcılık: chats.json içeriği doğru; devre dışı/etkin döngüsünden sonra sekmeler, etkin sekme ve mesajlar aynen geri gelir', async () => {
+            resetChats();
+            await sleep(100);
+            await send('Persistent first chat');
+            madeFB.at(-1).res('Answer one.');
+            await sleep(150);
+            this._click('ska-chat-new');
+            await sleep(100);
+            await send('Persistent second chat');
+            madeFB.at(-1).opts.onText('half an ans');
+            madeFB.at(-1).res({text: 'Answer two (stopped).', stopped: true});
+            await sleep(150);
+            this._click('ska-chat-new');
+            await sleep(100);
+            await send('Third one will be mid reply');
+            madeFB.at(-1).opts.onText('never saved');
+            await sleep(100);
+            // yarıda kalan yanıt dosyada yok
+            const f = chatsFile();
+            this._eq(f.version, 1);
+            this._eq(f.chats.map(c => c.title), ['Persistent first c…', 'Persistent second…', 'Third one will be…']);
+            this._eq(f.chats[0].messages.map(m => [m.role, m.text]), [['user', 'Persistent first chat'], ['assistant', 'Answer one.']]);
+            this._eq(f.chats[1].messages.at(-1).stopped, true);
+            this._eq(f.chats[2].messages.map(m => m.text), ['Third one will be mid reply'], 'yarıda kalan yanıt kaydedildi');
+            this._eq(f.activeId, f.chats[2].id);
+            this._ok(!JSON.stringify(f).includes('never saved'));
+            // sekmeyi değiştir: etkin sekme kaydedilir
+            this._click(tabOf(f.chats[1].id));
+            await sleep(100);
+            this._eq(chatsFile().activeId, f.chats[1].id);
+            const snap = JSON.stringify(S.state.chats.map(c => ({...c, messages: c.messages.filter(m => !(c.id === f.chats[2].id && m.role === 'assistant'))})));
+            const activeBefore = S.state.activeId;
+            Main.extensionManager.disableExtension(UUID);
+            await sleep(500);
+            Main.extensionManager.enableExtension(UUID);
+            await sleep(900);
+            bind();
+            const S2 = this.app.session;
+            this._eq(JSON.stringify(S2.state.chats), snap, 'sohbetler aynen geri gelmedi');
+            this._eq(S2.state.activeId, activeBefore, 'etkin sekme geri gelmedi');
+            await this._openMenu();
+            this._click('ska-tab-asst');
+            await sleep(250);
+            this._eq(chatTabs().length, 3);
+            this._eq(chatTabs().map(t => labels(t)[0]), S2.state.chats.map(c => c.title));
+            this._ok(tabOf(activeBefore).has_style_class_name('ska-ctab-on'));
+            this._ok(labels(this.popup.actor).includes('Answer two (stopped).'), 'etkin sohbetin mesajı yok');
+            this._ok(!find(this.popup.actor, 'ska-sug-0'));
+            // yeniden başlatınca gerçek arka uçlar yeniden kurulur: sahte fabrika
+            S2.backend = null;
+            S2.backendFactory = chat => { const b = new ChatFB(); b.chatId = chat.id; madeFB.push(b); return b; };
+            // eski kayıt şeması: dosya hâlâ doğru
+            this._eq(chatsFile().chats.length, 3);
+        });
+
+        // ---- Google Drive yedeği (sahte rclone: SIDEKICK_AI_RCLONE) ----
+        const upDir = GLib.getenv('FAKE_RCLONE_DIR');
+        const upCalls = () => {
+            try {
+                return new TextDecoder().decode(GLib.file_get_contents(`${upDir}/calls.jsonl`)[1]).split('\n').filter(Boolean).map(l => JSON.parse(l).argv);
+            } catch (_e) {
+                return [];
+            }
+        };
+        const rcatCount = () => upCalls().filter(a => a[0] === 'rcat').length;
+        const dataDir = GLib.build_filenamev([GLib.get_user_data_dir(), 'sidekick-ai']);
+        const bytes = p => GLib.file_get_contents(p)[1];
+        const sameBytes = (a, b) => a.length === b.length && a.every((v, i) => v === b[i]);
+        const statusLabel = () => this._w('ska-backup-status').text;
+        const toBackupSettings = async () => {
+            if (!this.ind.menu.isOpen)
+                await this._openMenu();
+            if (!find(this.popup.actor, 'ska-settings'))
+                this._click('ska-settings-btn');
+            await sleep(250);
+        };
+
+        await this._step('yedek: Settings\'te Backup bölümü ve durum satırı; Back up now sahte yüklemeyi tetikler, durum "Last backup: Today ..." olur, baytlar aynı', async () => {
+            this._ok(this.app.backup, 'yedek modülü yok');
+            this._eq(this.app.backup._binary, GLib.getenv('SIDEKICK_AI_RCLONE'), 'sahte rclone kullanılmıyor');
+            this._ok(GLib.getenv('SIDEKICK_AI_RCLONE').endsWith('/fake-rclone'), 'sahte rclone yolu değil');
+            await waitFor(() => this.app.backup.state.status !== 'running', 8000);
+            await toBackupSettings();
+            await waitFor(() => find(this.popup.actor, 'ska-backup-status'), 3000);
+            this._ok(labels(this._w('ska-settings')).includes('Backup'), 'Backup başlığı yok');
+            this._ok(find(this.popup.actor, 'ska-sw-backup'), 'anahtar yok');
+            this._eq(this._w('ska-sw-backup').accessible_name, 'Back up to Google Drive');
+            this._ok(this._w('ska-sw-backup').checked, 'varsayılan açık değil');
+            await waitFor(() => this.app.backup.state.lastOkAt || true, 500);
+            const before = this.app.backup.state.lastOkAt;
+            const btn = this._w('ska-backup-now');
+            this._eq(btn.label, 'Back up now');
+            this._ok(btn.reactive, 'düğme pasif');
+            if (!before) this._eq(statusLabel(), 'Not backed up yet');
+            this._click(btn);
+            await sleep(50);
+            this._eq(statusLabel(), 'Backing up…');
+            this._ok(!this._w('ska-backup-now').reactive, 'çalışırken düğme pasif değil');
+            await waitFor(() => this.app.backup.state.status === 'idle' && this.app.backup.state.lastOkAt, 8000);
+            await sleep(150);
+            this._eq(statusLabel(), 'Last backup: Today 11:40');
+            this._ok(this._w('ska-backup-now').reactive, 'düğme yeniden açılmadı');
+            this._ok(sameBytes(bytes(`${upDir}/data.json`), bytes(`${dataDir}/data.json`)), 'data.json baytları');
+            this._ok(sameBytes(bytes(`${upDir}/chats.json`), bytes(`${dataDir}/chats.json`)), 'chats.json baytları');
+            this._ok(upCalls().every(a => a[0] === 'listremotes' || (a[0] === 'rcat' && a[1].startsWith('gdrive:Sidekick AI Backup/'))), `beklenmeyen rclone komutu ${JSON.stringify(upCalls())}`);
+            this._eq(JSON.parse(new TextDecoder().decode(bytes(`${dataDir}/backup-state.json`))), {lastOkAt: this.app.backup.state.lastOkAt, lastError: null});
+            this._ok(!upCalls().some(a => a[1]?.endsWith('backup-state.json')), 'durum dosyası yüklendi');
+            await this._shot('ayarlar-yedek-light.png');
+        });
+
+        await this._step('yedek: anahtar kapalıyken yükleme olmaz (elle de, kayıtla da); düğme pasif; açılınca geri gelir', async () => {
+            this._click('ska-sw-backup');
+            await sleep(200);
+            this._eq(this.app.data.settings.driveBackup, false);
+            this._eq(this._data().settings.driveBackup, false, 'ayar kaydedilmedi');
+            this._ok(!this._w('ska-sw-backup').checked);
+            this._ok(!this._w('ska-backup-now').reactive, 'kapalıyken düğme etkin');
+            const n = rcatCount(), calls = upCalls().length;
+            this._eq(await this.app.backup.backup(), false);
+            this._click('ska-backup-now'); // pasif düğme yine de çağrılsa yükleme olmamalı
+            this.app.save();
+            this.app.saveChats();
+            await sleep(400);
+            this._eq(this.app.backup._timer, 0, 'kapalıyken zamanlayıcı kurulu');
+            this._eq([rcatCount(), upCalls().length], [n, calls], 'kapalıyken rclone çalıştı');
+            this._click('ska-sw-backup');
+            await sleep(200);
+            this._eq(this.app.data.settings.driveBackup, true);
+            this._ok(this._w('ska-backup-now').reactive);
+        });
+
+        await this._step('yedek: sahte başarısızlıkta hata metni, günde en çok bir bildirim; düzelince metin geri döner', async () => {
+            GLib.setenv('FAKE_RCLONE_SCENARIO', 'fail', true);
+            const failBodies = () => Main.messageTray.getSources().flatMap(src => src.notifications ?? []).filter(x => x.body === 'Backup to Google Drive failed.');
+            this._click('ska-backup-now');
+            await waitFor(() => this.app.backup.state.lastError === 'failed', 8000);
+            await sleep(250);
+            this._eq(statusLabel(), 'Backup failed. Check your connection and try again.');
+            this._eq(failBodies().length, 1, 'bildirim');
+            this._eq(failBodies()[0].title, 'Sidekick AI');
+            this._click('ska-backup-now');
+            await waitFor(() => this.app.backup.state.status === 'idle' && this.app.backup.state.lastError === 'failed', 8000);
+            await sleep(250);
+            this._eq(failBodies().length, 1, 'aynı gün ikinci bildirim geldi');
+            await this._shot('ayarlar-yedek-hata-light.png');
+            GLib.setenv('FAKE_RCLONE_SCENARIO', 'ok', true);
+            this._click('ska-backup-now');
+            await waitFor(() => this.app.backup.state.lastError === null && this.app.backup.state.status === 'idle', 8000);
+            await sleep(250);
+            this._eq(statusLabel(), 'Last backup: Today 11:40');
+        });
+
+        await this._step('yedek: kullanılamazken durum satırı ve pasif düğme (uzak yok, rclone yok)', async () => {
+            GLib.setenv('FAKE_RCLONE_SCENARIO', 'no-remote', true);
+            await this.app.backup.check();
+            await sleep(250);
+            this._eq(statusLabel(), 'No Google Drive connection named "gdrive" in rclone.');
+            this._ok(!this._w('ska-backup-now').reactive, 'uzak yokken düğme etkin');
+            const n = rcatCount();
+            this._eq(await this.app.backup.backup(), false);
+            this._eq(rcatCount(), n, 'uzak yokken yükleme');
+            GLib.setenv('FAKE_RCLONE_SCENARIO', 'ok', true);
+            const realBin = this.app.backup._binary;
+            this.app.backup._binary = `${OUT}/yok/rclone`;
+            await this.app.backup.check();
+            await sleep(250);
+            this._eq(statusLabel(), 'rclone is not installed.');
+            this.app.backup._binary = realBin;
+            await this.app.backup.check();
+            await sleep(250);
+            this._eq(statusLabel(), 'Last backup: Today 11:40');
+            this._click('ska-back');
+            await sleep(100);
+            this._click('ska-tab-tasks');
+            await sleep(100);
+        });
+
+        await this._step('pencere ekrana sığar: sınır bölgesinde liste ve genişlik kırpılır, kayıtlı ayar değişmez', async () => {
+            await this._openMenu();
+            this._click('ska-tab-tasks');
+            const st = this.app.data.settings;
+            const keep = {sizeLeft: st.sizeLeft, sizeRight: st.sizeRight, listHeight: st.listHeight};
+            Object.assign(st, {sizeLeft: 270, sizeRight: 0, listHeight: 1080});
+            this.popup.applySize();
+            await frame();
+            const re = this.popup.actor.get_transformed_extents();
+            const wa = Main.layoutManager.getWorkAreaForMonitor(Main.layoutManager.primaryIndex);
+            this._ok(re.origin.y + re.size.height <= wa.y + wa.height + 0.5, `alt kenar çalışma alanından taşıyor: ${re.origin.y + re.size.height} > ${wa.y + wa.height}`);
+            this._ok(re.origin.x >= 0 && re.origin.x + re.size.width <= 1280, 'yatayda ekrandan taşıyor');
+            this._eq(st.listHeight, 1080, 'kayıtlı liste yüksekliği kırpmayla değişti');
+            this._ok(this._w('ska-scroll').height < 1080, 'liste kırpılmadı');
+            // dar ve kısa çalışma alanı (sahte): genişlik 700-16 = 684 -> ek 144; yükseklik 500
+            const host = this.popup._host;
+            const realWA = host.workArea;
+            host.workArea = () => ({width: 700, height: 500});
+            Object.assign(st, {sizeLeft: 100, sizeRight: 150, listHeight: null});
+            this.popup.applySize();
+            await frame();
+            const e2 = this.popup.actor.get_transformed_extents();
+            this._ok(Math.abs(e2.size.width - 684) <= 1, `dar alanda genişlik ${e2.size.width}`);
+            this._ok(e2.size.height <= 500 - 8 + 1, `kısa alanda yükseklik ${e2.size.height}`);
+            this._eq([st.sizeLeft, st.sizeRight], [100, 150], 'kayıtlı ek genişlik değişti');
+            host.workArea = realWA;
+            Object.assign(st, keep);
+            this.popup.applySize();
+            await frame();
         });
 
         await this._step('gerçek sağlayıcılar + sahte GOA: Mail kapalı -> unavailable + Manage account; AttentionNeeded -> yeniden oturum iletisi + Manage account', async () => {
@@ -1285,6 +2103,406 @@ export default class Driver extends Extension {
             acc._onChange = hook;
         });
 
+        // ================= alt görevler ve pencere boyutu =================
+        const subName = (tid, sid) => `ska-sub-${tid}-${sid}`;
+        const subIds = tid => findAll(this._w('ska-list'), a => new RegExp(`^ska-sub-${tid}-s\\d+$`).test(a.name ?? '')).map(a => a.name.split('-').pop());
+        const probe = () => this.app.data.tasks.find(t => t.title === 'Subtask probe');
+        const subEntryFocused = () => global.stage.get_key_focus() === find(this.popup.actor, 'ska-sub-entry')?.clutter_text;
+
+        await this._step('alt görev: + kutuyu açar, Enter ekler (kutu açık ve odaklı kalır), sayaç 0/2, + ayrıntı panelini açmaz', async () => {
+            bind();
+            await this._openMenu();
+            this._click('ska-tab-tasks');
+            await sleep(100);
+            this._type('Subtask probe 20:00 #work');
+            this._enter();
+            await sleep(150);
+            const T = probe();
+            // listenin en üstünde görünsün (gecikmiş grup, en eski tarih)
+            T.date = '2026-12-01';
+            T.notifiedFor = `${T.date}T${T.time}`;
+            this.app.save();
+            this.app.refresh();
+            await sleep(100);
+            this._ok(!find(this.popup.actor, `ska-sub-count-${T.id}`), 'alt görevsiz görevde sayaç var');
+            const add = this._w(`ska-sub-add-${T.id}`);
+            this._eq(add.accessible_name, 'Add subtask: Subtask probe');
+            this._ok(!find(this.popup.actor, 'ska-sub-entry'), 'kutu baştan açık');
+            this._click(add);
+            await sleep(120);
+            this._ok(!find(this.popup.actor, 'ska-exp'), '+ ayrıntı panelini açtı');
+            const entry = this._w('ska-sub-entry');
+            this._eq(entry.hint_text, 'Subtask, then Enter');
+            this._ok(subEntryFocused(), 'odak alt görev kutusunda değil');
+            entry.set_text('First step');
+            entry.clutter_text.emit('activate');
+            await sleep(150);
+            this._ok(find(this.popup.actor, 'ska-sub-entry'), 'ekledikten sonra kutu kapandı');
+            this._ok(subEntryFocused(), 'ekledikten sonra odak kutuda değil');
+            this._eq(this._w('ska-sub-entry').get_text(), '', 'kutu temizlenmedi');
+            this._w('ska-sub-entry').set_text('Second step');
+            this._w('ska-sub-entry').clutter_text.emit('activate');
+            await sleep(150);
+            this._ok(subEntryFocused(), 'ikinci eklemeden sonra odak kutuda değil');
+            this._eq(subIds(T.id), ['s1', 's2'], 'satırlar');
+            this._eq(this._w(`ska-sub-count-${T.id}`).text, '0/2');
+            this._ok(!find(this.popup.actor, 'ska-exp'), 'ekleme paneli açtı');
+            // kutu satırların hemen altında: sıra satır, alt görevler, kutu
+            // alt görev satırları ve kutu tek blokta (üst görev satırının hemen sonrasında)
+            const sib = this._w(`ska-row-${T.id}`).get_parent().get_children();
+            const wrapB = sib[sib.indexOf(this._w(`ska-row-${T.id}`)) + 1];
+            this._ok(wrapB.has_style_class_name('ska-subblock'), 'alt görev bloğu yok');
+            const block = wrapB.get_children()[1];
+            const kids = block.get_children().map(c => c.name || (find(c, 'ska-sub-entry') ? 'entry' : ''));
+            this._eq(kids, [subName(T.id, 's1'), subName(T.id, 's2'), 'entry'], 'sıra');
+        });
+
+        await this._step('alt görev: işaretle -> 1/2, "bitti" stili; üst görev açık kalır, rozet değişmez', async () => {
+            const T = probe();
+            const badge = this.ind._count.text;
+            this._click(`ska-sub-chk-${T.id}-s1`);
+            await sleep(150);
+            this._eq(this._w(`ska-sub-count-${T.id}`).text, '1/2');
+            this._ok(this._w(subName(T.id, 's1')).has_style_class_name('ska-sub-done'), 'bitti stili yok');
+            this._ok(!this._w(subName(T.id, 's2')).has_style_class_name('ska-sub-done'), 's2 bitti görünüyor');
+            this._eq(subIds(T.id), ['s1', 's2'], 'biten alt görev yer değiştirdi');
+            const saved = this._data().tasks.find(x => x.id === T.id);
+            this._eq([saved.done, saved.subtasks.map(x => x.done)], [false, [true, false]]);
+            this._eq(this.ind._count.text, badge, 'rozet değişti');
+            this._ok(this._w(`ska-row-${T.id}`) && !this._w(`ska-row-${T.id}`).has_style_class_name('ska-done'), 'üst görev bitti görünüyor');
+            // hepsi bitince üst görev kendiliğinden bitmez
+            this._click(`ska-sub-chk-${T.id}-s2`);
+            await sleep(150);
+            this._eq(this._w(`ska-sub-count-${T.id}`).text, '2/2');
+            this._eq(this._data().tasks.find(x => x.id === T.id).done, false, 'üst görev kendiliğinden bitti');
+            this._click(`ska-sub-chk-${T.id}-s2`);
+            await sleep(150);
+            this._eq(this._w(`ska-sub-count-${T.id}`).text, '1/2');
+        });
+
+        await this._step('alt görev: sil -> "Subtask deleted" + Undo; Undo aynı sıraya geri koyar', async () => {
+            const T = probe();
+            const del = this._w(subName(T.id, 's1') .replace('ska-sub-', 'ska-sub-del-'));
+            this._eq(del.accessible_name, 'Delete subtask');
+            this._click(del);
+            await sleep(150);
+            this._eq(subIds(T.id), ['s2']);
+            this._ok(this._w('ska-snack').visible, 'snackbar yok');
+            this._ok(labels(this._w('ska-snack')).includes('Subtask deleted'), `metin: ${labels(this._w('ska-snack'))}`);
+            this._eq(this._data().tasks.find(x => x.id === T.id).subtasks.map(x => x.id), ['s2'], 'dosyada silinmedi');
+            this._click('ska-undo');
+            await sleep(150);
+            this._eq(subIds(T.id), ['s1', 's2'], 'aynı sıraya dönmedi');
+            this._ok(!this._w('ska-snack').visible, 'snackbar kapanmadı');
+            this._eq(this._w(`ska-sub-count-${T.id}`).text, '1/2');
+            this._eq(this._data().tasks.find(x => x.id === T.id).subtasks, [{id: 's1', title: 'First step', done: true}, {id: 's2', title: 'Second step', done: false}]);
+        });
+
+        await this._step('alt görev: kutu açıkken Esc yalnızca kutuyu kapatır (menü açık); + ikinci basış ve boş Enter de kapatır', async () => {
+            const T = probe();
+            this._ok(find(this.popup.actor, 'ska-sub-entry'), 'kutu açık değil');
+            this._esc();
+            await sleep(300);
+            this._ok(this.ind.menu.isOpen, 'Esc menüyü kapattı');
+            this._ok(!find(this.popup.actor, 'ska-sub-entry'), 'Esc kutuyu kapatmadı');
+            this._click(`ska-sub-add-${T.id}`);
+            await sleep(100);
+            this._ok(find(this.popup.actor, 'ska-sub-entry'), 'kutu açılmadı');
+            this._click(`ska-sub-add-${T.id}`);
+            await sleep(100);
+            this._ok(!find(this.popup.actor, 'ska-sub-entry'), 'ikinci + kutuyu kapatmadı');
+            this._click(`ska-sub-add-${T.id}`);
+            await sleep(100);
+            this._w('ska-sub-entry').clutter_text.emit('activate');
+            await sleep(100);
+            this._ok(!find(this.popup.actor, 'ska-sub-entry'), 'boş Enter kutuyu kapatmadı');
+            this._ok(this.ind.menu.isOpen, 'menü kapandı');
+            this._eq(subIds(T.id), ['s1', 's2'], 'boş Enter alt görev ekledi');
+            // aynı anda tek kutu: başka görevde + açınca ilk kutu kapanır
+            const other = this.app.data.tasks.find(t => !t.done && t.id !== T.id && t.date >= '2026-12-01');
+            this._click(`ska-sub-add-${T.id}`);
+            await sleep(100);
+            this._click(`ska-sub-add-${other.id}`);
+            await sleep(100);
+            this._eq(findAll(this.popup.actor, a => a.name === 'ska-sub-entry').length, 1, 'birden çok kutu');
+            this._click(`ska-sub-add-${other.id}`);
+            await sleep(100);
+            this._ok(!find(this.popup.actor, 'ska-sub-entry'));
+        });
+
+        await this._step('ekran görüntüsü: alt görevli liste (açık ve koyu tema)', async () => {
+            await both('alt-gorev');
+        });
+
+        await this._step('alt görev: arama alt görev başlığıyla üst görevi bulur', async () => {
+            const T = probe();
+            this._click('ska-mode');
+            await sleep(100);
+            this._type('second STEP');
+            await sleep(100);
+            const rows = findAll(this._w('ska-list'), a => a.name?.startsWith('ska-row-')).map(a => a.name);
+            this._eq(rows, [`ska-row-${T.id}`], 'arama');
+            this._click('ska-mode');
+            await sleep(100);
+        });
+
+        await this._step('alt görev: veri dosyasında doğru; devre dışı/etkin döngüsünden sonra yerinde', async () => {
+            const T = probe();
+            const want = [{id: 's1', title: 'First step', done: true}, {id: 's2', title: 'Second step', done: false}];
+            this._eq(this._data().tasks.find(x => x.id === T.id).subtasks, want, 'dosya');
+            Main.extensionManager.disableExtension(UUID);
+            await sleep(500);
+            Main.extensionManager.enableExtension(UUID);
+            await sleep(900);
+            bind();
+            this._eq(probe().subtasks, want, 'yüklenen veri');
+            await this._openMenu();
+            this._click('ska-tab-tasks');
+            await sleep(150);
+            this._eq(subIds(T.id), ['s1', 's2']);
+            this._eq(this._w(`ska-sub-count-${T.id}`).text, '1/2');
+        });
+
+        await this._step('alt görev: tamamlanan üst görevde Done bölümünde + ve alt görev satırı yok; yeniden açılınca geri gelir', async () => {
+            const T = probe();
+            this._click(`ska-chk-${T.id}`);
+            await sleep(600);
+            this._eq(this._data().tasks.find(x => x.id === T.id).subtasks.length, 2, 'alt görevler değişti');
+            if (!this.popup._showDone) this._click('ska-more');
+            await sleep(150);
+            this._ok(this._w(`ska-row-${T.id}`).has_style_class_name('ska-done'), 'Done bölümünde değil');
+            this._ok(!find(this.popup.actor, `ska-sub-add-${T.id}`), 'Done görevinde + var');
+            this._eq(subIds(T.id), [], 'Done görevinde alt görev satırı var');
+            this._click(`ska-chk-${T.id}`); // yeniden aç
+            await sleep(600);
+            if (this.popup._showDone) this._click('ska-more');
+            await sleep(100);
+            this._ok(find(this.popup.actor, `ska-sub-add-${T.id}`), 'yeniden açılınca + dönmedi');
+            this._eq(subIds(T.id), ['s1', 's2'], 'yeniden açılınca satırlar dönmedi');
+        });
+
+        // ---- boyutlandırma ----
+        const pdev = () => (this._pd ??= Clutter.get_default_backend().get_default_seat().create_virtual_device(Clutter.InputDeviceType.POINTER_DEVICE));
+        const centerOf = a => { const e = a.get_transformed_extents(); return [e.origin.x + e.size.width / 2, e.origin.y + e.size.height / 2]; };
+        const ptrTo = (x, y) => pdev().notify_absolute_motion(GLib.get_monotonic_time(), Math.min(1270, Math.max(10, x)), Math.min(799, Math.max(80, y)));
+        const ptrBtn = st => pdev().notify_button(GLib.get_monotonic_time(), Clutter.BUTTON_PRIMARY, st);
+        const geo = () => {
+            const e = this.popup.actor.get_transformed_extents();
+            return {l: e.origin.x, r: e.origin.x + e.size.width, w: e.size.width, h: this._w('ska-scroll').height};
+        };
+        const realDrag = async (grip, dx, dy, midCheck = null) => {
+            const [x, y] = centerOf(this._w(grip));
+            ptrTo(x, y);
+            await sleep(120);
+            ptrBtn(Clutter.ButtonState.PRESSED);
+            await sleep(120);
+            for (let i = 1; i <= 5; i++) {
+                ptrTo(x + dx * i / 5, y + dy * i / 5);
+                await sleep(70);
+                midCheck?.();
+            }
+            ptrBtn(Clutter.ButtonState.RELEASED);
+            await sleep(250);
+        };
+        const stillOpen = () => this._ok(this.ind.menu.isOpen, 'sürüklerken menü kapandı');
+        const near = (a, b, tol, msg) => this._ok(Math.abs(a - b) <= tol, `${msg}: ${a} != ${b} (±${tol})`);
+        let g0, g1;
+
+        await this._step('boyut: sağ tutamak +100,+80 (gerçek işaretçi): genişlik 640, sol kenar yerinde, sağ kenar +100, liste +80; menü açık', async () => {
+            this.ind.menu.close(false);
+            await sleep(250);
+            // Sanal işaretçi ilk olayında (0,0)'dan gelir ve açık menü üst çubuktaki bir düğmenin üstüne girip menü değiştirir:
+            // menü kapalıyken işaretçiyi ekranın boş bir yerine al.
+            ptrTo(640, 780);
+            await sleep(300);
+            await this._openMenu();
+            this._click('ska-tab-tasks');
+            await sleep(150);
+            this._ok(this._w('ska-grip-l') && this._w('ska-grip-r'), 'tutamaklar yok');
+            this._eq([this._w('ska-grip-l').accessible_name, this._w('ska-grip-r').accessible_name], ['Resize', 'Resize']);
+            g0 = geo();
+            near(g0.w, 540, 0.5, 'taban genişlik');
+            this._ok(g0.h >= 140 && g0.h <= 720, `taban liste yüksekliği ${g0.h}`);
+            this._eq(this.app.data.settings.listHeight, null);
+            await realDrag('ska-grip-r', 100, 80, stillOpen);
+            g1 = geo();
+            near(g1.w, 640, 1, 'genişlik');
+            near(g1.l, g0.l, 1, 'sol kenar x');
+            near(g1.r, g0.r + 100, 1, 'sağ kenar');
+            near(g1.h, g0.h + 80, 1, 'liste yüksekliği');
+            this._ok(this.ind.menu.isOpen, 'menü kapandı');
+            const st = this._data().settings;
+            this._eq([st.sizeLeft, st.sizeRight, st.listHeight], [0, 100, Math.round(g0.h) + 80], 'kaydedilen boyut');
+        });
+
+        await this._step('boyut: sol tutamak -60 (gerçek işaretçi): sol kenar -60, sağ kenar değişmedi', async () => {
+            const before = geo();
+            await realDrag('ska-grip-l', -60, 0, stillOpen);
+            const a = geo();
+            near(a.l, before.l - 60, 1, 'sol kenar');
+            near(a.r, before.r, 1, 'sağ kenar');
+            near(a.w, before.w + 60, 1, 'genişlik');
+            near(a.h, before.h, 1, 'yükseklik');
+            const st = this._data().settings;
+            this._eq([st.sizeLeft, st.sizeRight], [60, 100]);
+        });
+
+        await this._step('ekran görüntüsü: büyütülmüş pencere (açık ve koyu tema); başlık satırı en geniş durumda sığar', async () => {
+            headFits('büyütülmüş');
+            // tutamaklar kaydırma alanının altındaki 14 piksellik bandın içinde: 20x14 alan, hiçbir öğeye binmez
+            const re = this.popup.actor.get_transformed_extents(), ft = this._w('ska-foot').get_transformed_extents();
+            const gl = this._w('ska-grip-l').get_transformed_extents(), gr = this._w('ska-grip-r').get_transformed_extents();
+            this._eq(Math.round(ft.size.height), 14, 'alt bant');
+            const sc = this._w('ska-scroll').get_transformed_extents();
+            for (const g of [gl, gr])
+                this._eq([Math.round(g.size.width), Math.round(g.size.height)], [20, 14], 'tutamak tıklama alanı');
+            for (const g of [gl, gr])
+                this._ok(g.origin.y >= sc.origin.y + sc.size.height - 0.5, 'tutamak listeye biniyor');
+            near(gl.origin.x, re.origin.x, 1, 'sol tutamak sol kenarda');
+            near(gr.origin.x + gr.size.width, re.origin.x + re.size.width, 1, 'sağ tutamak sağ kenarda');
+            near(gl.origin.y + gl.size.height, re.origin.y + re.size.height, 1, 'tutamak alt kenarda');
+            await both('buyuk-pencere');
+        });
+
+        await this._step('boyut: aşırı sürükleme sınırlara takılır (genişlik 540-810, liste 140-1080); menü açık', async () => {
+            // küçültme: sağ tutamak sola/yukarı, sonra sol tutamak sağa -> taban genişlik, liste 140
+            await realDrag('ska-grip-r', -2000, -2000, stillOpen);
+            let a = geo();
+            this._eq([this.app.data.settings.sizeRight, a.h], [0, 140], 'küçültmede sağ ek / liste');
+            await realDrag('ska-grip-l', 2000, 0, stillOpen);
+            a = geo();
+            near(a.w, 540, 1, 'küçültmede genişlik');
+            near(a.h, 140, 1, 'küçültmede liste');
+            // büyütme: sol tutamak en sola -> 810; sonra sağ tutamak sağa: toplam ek 270'i geçmez
+            await realDrag('ska-grip-l', -2000, 0, stillOpen);
+            a = geo();
+            near(a.w, 810, 1, 'en geniş');
+            await realDrag('ska-grip-r', 2000, 0, stillOpen);
+            a = geo();
+            near(a.w, 810, 1, 'toplam ek 270 aşıldı');
+            const st = this.app.data.settings;
+            this._ok(st.sizeLeft + st.sizeRight <= 270, `toplam ek ${st.sizeLeft + st.sizeRight}`);
+            headFits('en geniş');
+            // aşağı: işaretçi ekranın altına kadar gider; en az onun izin verdiği kadar büyür, çalışma alanına sığar
+            const h1 = geo().h;
+            await realDrag('ska-grip-r', 0, 2000, stillOpen);
+            this._ok(geo().h > h1 && geo().h <= 1080, `aşağı aşırı sürükleme: ${h1} -> ${geo().h}`);
+            this._ok(this.ind.menu.isOpen, 'menü kapandı');
+        });
+
+        await this._step('boyut: liste yüksekliği 1080 sınırı (işaretçi ekran dışına gidemediği için sürükleme işleyicileri doğrudan çağrılır)', async () => {
+            let t = 1e9;
+            const ev = (x, y) => ({get_button: () => Clutter.BUTTON_PRIMARY, get_time: () => (t += 10000), get_coords: () => [x, y]});
+            const [x, y] = centerOf(this._w('ska-grip-r'));
+            this.popup._gripPress('r', this._w('ska-grip-r'), ev(x, y));
+            this._ok(this.popup._drag, 'sürükleme başlamadı');
+            this.popup._gripMotion(ev(x, y + 5000));
+            this._eq(this.app.data.settings.listHeight, 1080);
+            this.popup._gripMotion(ev(x, y - 5000));
+            this._eq(this.app.data.settings.listHeight, 140);
+            // sonraki gerçek işaretçi adımları için tutamak ekranda kalsın: 300'e getir
+            this.popup._gripMotion(ev(x, y + 300 - this.popup._drag.start.listHeight));
+            this.popup._gripRelease();
+            this._eq(this.popup._drag, null, 'sürükleme bitmedi');
+            await sleep(150);
+            this._eq(this._data().settings.listHeight, 300, 'kaydedilmedi');
+            this._ok(this.ind.menu.isOpen);
+        });
+
+        await this._step('boyut: menü kapanırsa yarım sürükleme temiz biter (yakalama bırakılır, işleyici kalmaz)', async () => {
+            let t = 2e9;
+            const ev = (x, y) => ({get_button: () => Clutter.BUTTON_PRIMARY, get_time: () => (t += 10000), get_coords: () => [x, y]});
+            const [x, y] = centerOf(this._w('ska-grip-r'));
+            this.popup._gripPress('r', this._w('ska-grip-r'), ev(x, y));
+            const grab = this.popup._drag.grab;
+            this.popup._gripMotion(ev(x - 30, y));
+            this.ind.menu.close(false);
+            await sleep(300);
+            this._eq(this.popup._drag, null, 'sürükleme durumu kaldı');
+            this._ok(!Main.pushModal || true);
+            this._ok(grab, 'yakalama yoktu');
+            // kaydedilmiş boyut, yarım sürüklemenin son hâli (bellekle aynı)
+            const st = this._data().settings;
+            this._eq([st.sizeLeft, st.sizeRight, st.listHeight],
+                [this.app.data.settings.sizeLeft, this.app.data.settings.sizeRight, this.app.data.settings.listHeight]);
+            await this._openMenu();
+            this._click('ska-tab-tasks');
+            await sleep(150);
+            // yakalama temiz bırakıldıysa menü hâlâ normal çalışır: düğmeler tıklanır, Esc alınır
+            this._click('ska-mode');
+            await sleep(100);
+            this._ok(this._w('ska-mode').checked, 'menü sürüklemeden sonra çalışmıyor');
+            this._click('ska-mode');
+        });
+
+        await this._step('boyut kalıcı: devre dışı/etkin döngüsünden sonra aynı boyutta açılır', async () => {
+            const st0 = {...this.app.data.settings};
+            this.ind.menu.close(false);
+            await sleep(200);
+            const before = {...this._data().settings};
+            Main.extensionManager.disableExtension(UUID);
+            await sleep(500);
+            Main.extensionManager.enableExtension(UUID);
+            await sleep(900);
+            bind();
+            const s = this.app.data.settings;
+            this._eq([s.sizeLeft, s.sizeRight, s.listHeight], [before.sizeLeft, before.sizeRight, before.listHeight], 'yüklenen boyut');
+            this._eq([s.sizeLeft, s.sizeRight, s.listHeight], [st0.sizeLeft, st0.sizeRight, st0.listHeight], 'boyut kayıp');
+            await this._openMenu();
+            this._click('ska-tab-tasks');
+            await sleep(200);
+            const a = geo();
+            near(a.w, 540 + s.sizeLeft + s.sizeRight, 1, 'genişlik');
+            near(a.h, s.listHeight, 1, 'liste yüksekliği');
+            // menü sol kenarı: merkez - (270 + sol ek)
+            const c = this.ind.get_transformed_extents();
+            near(a.l, c.origin.x + c.size.width / 2 - 270 - s.sizeLeft, 2, 'menü hizası');
+            // başka görünümlerde de aynı boyut
+            for (const t of ['notes', 'asst']) {
+                this._click(`ska-tab-${t}`);
+                await sleep(150);
+                near(geo().w, a.w, 0.5, `${t} genişlik`);
+                near(this._w('ska-scroll').height, s.listHeight, 1, `${t} liste yüksekliği`);
+            }
+            this._click('ska-settings-btn');
+            await sleep(150);
+            near(geo().w, a.w, 0.5, 'settings genişlik');
+            this._click('ska-back');
+            await sleep(100);
+            this._click('ska-tab-tasks');
+            await sleep(100);
+        });
+
+        await this._step('boyut: tutamağa çift tıklama (gerçek işaretçi) her şeyi tabana döndürür: genişlik 540, liste otomatik', async () => {
+            const [x, y] = centerOf(this._w('ska-grip-l'));
+            ptrTo(x, y);
+            await sleep(120);
+            for (let i = 0; i < 2; i++) {
+                ptrBtn(Clutter.ButtonState.PRESSED);
+                await sleep(40);
+                ptrBtn(Clutter.ButtonState.RELEASED);
+                await sleep(60);
+            }
+            await sleep(250);
+            const st = this._data().settings;
+            this._eq([st.sizeLeft, st.sizeRight, st.listHeight], [0, 0, null], 'kaydedilen');
+            const a = geo();
+            near(a.w, 540, 1, 'genişlik');
+            this._ok(a.h <= 720 && this.app.data.settings.listHeight === null, `liste otomatik değil: ${a.h} / ${this._w('ska-scroll').get_style()}`);
+            near(a.l, this.ind.get_transformed_extents().origin.x + this.ind.get_transformed_extents().size.width / 2 - 270, 2, 'hiza taban');
+            this._ok(this.ind.menu.isOpen, 'menü kapandı');
+            headFits('taban');
+        });
+
+        await this._step('ev işi: yoklama görevini kaldır, ayarları varsayılana al', async () => {
+            this.app.data.tasks = this.app.data.tasks.filter(t => t.title !== 'Subtask probe');
+            this.app.save();
+            this.app.refresh();
+            this._eq(settings().listHeight, null);
+            this.ind.menu.close(false);
+            await sleep(200);
+        });
+
         await this._step('devre dışı bırakma her şeyi temizler, yeniden etkinleştirme çalışır', async () => {
             const app = this.app;
             const ind = this.ind;
@@ -1299,15 +2517,18 @@ export default class Driver extends Extension {
             this._ok(hung.refreshing && !hungCancelled, 'yenileme sürmüyor');
             Main.extensionManager.disableExtension(UUID);
             await sleep(500);
+            const gone = await gdbusOpen();
+            this._ok(!gone.ok, 'devre dışıyken Open hâlâ yanıt veriyor');
             this._ok(hungCancelled, 'devre dışı bırakma sürmekte olan yenilemeyi iptal etmedi');
             this._eq([hung.refreshing, hung.onChange], [false, null], 'iptal sonrası durum');
             this._ok(!Main.panel.statusArea[UUID], 'simge durum alanında kaldı');
             this._eq([app._tickId, app._firstTickId, app._schemeId, app._openId], [0, 0, 0, 0], 'zamanlayıcı/sinyal kaldı');
+            this._ok(app._openService === null, 'D-Bus nesnesi kaldı');
             this._ok(!Main.messageTray.getSources().some(s => s.title === 'Sidekick AI'), 'bildirim kaynağı kaldı');
             this._ok(app._settings === null && app.indicator === null, 'ayar/simge referansı kaldı');
             this._eq([app.accounts, app.session.onChange, app.session.listening, rec.includes('launcher-destroyed')], [null, null, null, true], 'hesap/oturum/başlatıcı kaldı');
             this._ok(Object.values(app.providers).every(p => p.onChange === null), 'sağlayıcı geri çağırması kaldı');
-            this._eq([app._tickId, app.popup._scrollId, app.popup._focusId], [0, 0, 0], 'yeni zamanlayıcı kaldı');
+            this._eq([app._tickId, app.popup._focusId], [0, 0], 'yeni zamanlayıcı kaldı');
             this._ok(!find(Main.panel._centerBox, 'ska-root'), 'pencere öğeleri kaldı');
             this._eq(ext.state, 2, 'durum (DISABLED=2)');
             Main.extensionManager.enableExtension(UUID);

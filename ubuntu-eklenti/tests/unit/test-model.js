@@ -257,4 +257,88 @@ test('doğrulama: bozuk yapı reddedilir, geçersiz kayıtlar atılır', () => {
     eq(s.notes.length, 1);
 });
 
+// ---- alt görevler ----------------------------------------------------------
+test('alt görev: ekle, işaretle; üst görev ve rozet etkilenmez', () => {
+    const d = M.emptyData();
+    const t = add(d, 'Üst');
+    const a = M.addSubtask(d, t.id, '  Birinci ');
+    const b = M.addSubtask(d, t.id, 'İkinci');
+    eq([a.id, b.id, a.title, a.done], ['s1', 's2', 'Birinci', false]);
+    eq(M.addSubtask(d, t.id, '   '), null);
+    eq(M.addSubtask(d, 'yok', 'x'), null);
+    M.toggleSubtask(d, t.id, a.id);
+    M.toggleSubtask(d, t.id, b.id);
+    eq(t.subtasks.map(s => s.done), [true, true]);
+    eq(t.done, false, 'hepsi bitince üst görev kendiliğinden bitmez');
+    eq(M.dueCount(d, NOW), 1);
+    M.toggleDone(d, t.id, NOW);
+    eq(t.subtasks.map(s => s.done), [true, true], 'üst görev alt görevleri değiştirmez');
+    M.toggleSubtask(d, t.id, a.id);
+    eq(t.subtasks[0].done, false);
+    eq(M.toggleSubtask(d, t.id, 'zz'), null);
+});
+
+test('alt görev: sil ve geri al aynı sıraya döner; kimlik çakışırsa yenilenir', () => {
+    const d = M.emptyData();
+    const t = add(d, 'Üst');
+    for (const x of ['A', 'B', 'C']) M.addSubtask(d, t.id, x);
+    const rec = M.deleteSubtask(d, t.id, 's2');
+    eq(t.subtasks.map(s => s.title), ['A', 'C']);
+    eq([rec.taskId, rec.index, rec.item.title], [t.id, 1, 'B']);
+    ok(M.restoreSubtask(d, rec));
+    eq(t.subtasks.map(s => s.title), ['A', 'B', 'C']);
+    eq(M.deleteSubtask(d, t.id, 'zz'), null);
+    // son öğeyi sil, yenisini ekle (aynı kimlik verilir), sonra geri al
+    const last = M.deleteSubtask(d, t.id, 's3');
+    M.addSubtask(d, t.id, 'D');
+    M.restoreSubtask(d, last);
+    eq(t.subtasks.map(s => s.title), ['A', 'B', 'C', 'D']);
+    eq(new Set(t.subtasks.map(s => s.id)).size, 4, 'kimlikler benzersiz');
+    // üst görev yoksa geri koyulamaz
+    const r2 = M.deleteSubtask(d, t.id, 's1');
+    M.deleteTask(d, t.id);
+    eq(M.restoreSubtask(d, r2), false);
+});
+
+test('üst görev sil + geri al alt görevleri korur', () => {
+    const d = M.emptyData();
+    const t = add(d, 'Üst');
+    M.addSubtask(d, t.id, 'A');
+    M.addSubtask(d, t.id, 'B');
+    M.toggleSubtask(d, t.id, 's1');
+    const rec = M.deleteTask(d, t.id);
+    eq(d.tasks.length, 0);
+    M.restoreTask(d, rec);
+    eq(d.tasks[0].subtasks, [{id: 's1', title: 'A', done: true}, {id: 's2', title: 'B', done: false}]);
+});
+
+test('matchTask: alt görev başlığı üst görevi eşleştirir; buildView bulur', () => {
+    const d = M.emptyData();
+    const t = add(d, 'Taşınma');
+    add(d, 'Başka');
+    M.addSubtask(d, t.id, 'Koliler İÇİN bant al');
+    ok(M.matchTask(t, 'bant'));
+    ok(M.matchTask(t, 'için'));
+    ok(!M.matchTask(t, 'yok'));
+    eq(M.buildView(d, NOW, 'koliler').groups[0].tasks.map(x => x.title), ['Taşınma']);
+});
+
+test('cleanTask: subtasks dizi değilse [], geçersiz öğe düşer ve sayıma girer, bilinmeyen alan korunur', () => {
+    const base = {id: 't1', title: 'a', date: '2026-12-12'};
+    for (const bad of [undefined, null, 'x', 5, {}])
+        eq(M.sanitize({tasks: [{...base, subtasks: bad}], notes: []}).tasks[0].subtasks, []);
+    const r = M.sanitizeReport({tasks: [{...base, subtasks: [
+        {id: 's1', title: 'iyi', done: 1, gelecek: {x: 1}},
+        {id: 's2', title: ''}, {id: 's3', title: '   '}, {id: 5, title: 'x'}, {title: 'idsiz'}, null, 'metin', 7, {id: 's9', title: 9},
+        {id: 's4', title: 'iki', done: false},
+    ]}, {id: 't2', title: 'b', date: '2026-12-12'}, {id: 'bad'}], notes: [{}]});
+    eq(r.data.tasks[0].subtasks, [{id: 's1', title: 'iyi', done: true, gelecek: {x: 1}}, {id: 's4', title: 'iki', done: false}]);
+    eq(r.data.tasks[1].subtasks, []);
+    eq(r.dropped, 8 + 1 + 1, 'düşen alt görev + görev + not');
+});
+
+test('addTask yeni görevde boş subtasks üretir', () => {
+    eq(add(M.emptyData(), 'X').subtasks, []);
+});
+
 run('model');

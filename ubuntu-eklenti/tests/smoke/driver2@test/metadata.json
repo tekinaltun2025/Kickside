@@ -1,0 +1,7 @@
+{
+  "uuid": "driver2@test",
+  "name": "Sidekick AI sürümlü yenileme sürücüsü",
+  "description": "Yalnızca sınama için: kurulu (sürümlü) düzende oturum kapatmadan güncellemeyi sürer. Kurulum betiğine dahil değildir.",
+  "shell-version": ["50"],
+  "version": 1
+}

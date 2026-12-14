@@ -1,0 +1,84 @@
+#!/usr/bin/python3
+# SAHTE "claude" (yalnızca sınama). Gerçek CLI'nin akış biçimini taklit eder.
+# Senaryo: FAKE_CLAUDE_SCENARIO. Kayıt: FAKE_CLAUDE_LOG (JSON satırları: argv, cwd, ortam, stdin, sinyal).
+import json, os, select, signal, sys, time
+
+scn = os.environ.get('FAKE_CLAUDE_SCENARIO', 'normal')
+logp = os.environ.get('FAKE_CLAUDE_LOG')
+
+def rec(**kw):
+    if logp:
+        with open(logp, 'a') as f:
+            f.write(json.dumps(dict(pid=os.getpid(), **kw)) + '\n')
+
+def out(o):
+    sys.stdout.write((o if isinstance(o, str) else json.dumps(o)) + '\n')
+    sys.stdout.flush()
+
+r, _, _ = select.select([sys.stdin], [], [], 0.3)
+stdin = 'open'
+if r:
+    stdin = 'eof' if sys.stdin.read() == '' else 'data'
+rec(event='start', argv=sys.argv[1:], cwd=os.getcwd(), stdin=stdin, scenario=scn,
+    env={k: os.environ.get(k) for k in ('ANTHROPIC_API_KEY', 'ANTHROPIC_AUTH_TOKEN', 'FAKE_EXTRA')})
+
+def on_int(_s, _f):
+    rec(event='sigint')
+    sys.exit(130)
+
+if scn == 'hang-ignore-int':
+    signal.signal(signal.SIGINT, signal.SIG_IGN)
+else:
+    signal.signal(signal.SIGINT, on_int)
+
+args = sys.argv[1:]
+resume = args[args.index('--resume') + 1] if '--resume' in args else None
+sid = resume or 'sess-%d' % os.getpid()
+
+def result(text, **kw):
+    out(dict(type='result', subtype=kw.pop('subtype', 'success'), is_error=kw.pop('is_error', False),
+             api_error_status=kw.pop('api_error_status', None), result=text, session_id=sid))
+
+def delta(t, kind='text_delta'):
+    out(dict(type='stream_event', session_id=sid, event=dict(type='content_block_delta', index=0,
+        delta=({'type': kind, 'text': t} if kind == 'text_delta' else {'type': kind, 'thinking': t}))))
+
+def init():
+    out(dict(type='system', subtype='init', session_id=sid))
+
+if scn == 'unknown-session' and resume:
+    sys.stderr.write('No conversation found with session ID: %s\n' % resume)
+    sys.exit(1)
+if scn == 'exit-stderr':
+    sys.stderr.write('boom RAW-STDERR-SECRET\n')
+    sys.exit(3)
+if scn == 'is-error':
+    init(); result('API Error: 500 internal', is_error=True, subtype='error_during_execution', api_error_status=500); sys.exit(1)
+if scn == 'rate-limited':
+    init(); result("You've hit your usage limit", is_error=True, api_error_status=429); sys.exit(1)
+if scn == 'not-signed-in':
+    init(); result('Invalid API key · Please run /login', is_error=True, api_error_status=401); sys.exit(1)
+if scn in ('hang', 'hang-ignore-int'):
+    init()
+    while True:
+        time.sleep(0.1)
+if scn == 'slow':
+    init()
+    for i in range(100):
+        delta('w%d ' % i)
+        time.sleep(0.1)
+    result(''.join('w%d ' % i for i in range(100)))
+    sys.exit(0)
+
+init()
+if scn == 'malformed':
+    out('not json at all'); out('{"type": "stream_event", "broken'); out('[1,2,3]'); out('null')
+    out(dict(type='rate_limit_event', session_id=sid)); out(dict(type='brand-new-type', x=1))
+chunks = ['Hel', 'lo ', 'wor', 'ld']
+out(dict(type='system', subtype='status', session_id=sid))
+delta('thinking secretly', 'thinking_delta')
+for c in chunks:
+    delta(c)
+    time.sleep(0.05)
+out(dict(type='assistant', session_id=sid, message={}))
+result('Hello world' + (' (resumed)' if resume else ''))

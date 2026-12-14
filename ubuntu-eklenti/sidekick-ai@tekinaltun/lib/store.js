@@ -1,11 +1,13 @@
-// Tek JSON dosyası: ~/.local/share/sidekick-ai/data.json. Atomik yazar, bozuk dosyayı yedekler.
+// Tek JSON dosyası: ~/.local/share/sidekick-ai/data.json (ve aynı düzenle chats.json). Atomik yazar, bozuk dosyayı yedekler.
 // Yedekler: <veri klasörü>/backups/. Yeni sürümden gelen dosya salt okunur açılır, hiç yazılmaz.
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import {CURRENT_VERSION, MIGRATIONS, dateStr, emptyData, sanitizeReport} from './model.js';
 
 const DAILY_KEEP = 14;
-const DAILY_RE = /^data-\d{4}-\d{2}-\d{2}\.json$/;
+
+// Dosyaya özgü bölüm: sanitize(ham, sürüm) -> {data, dropped} | null; empty() -> boş veri. Varsayılan: görev/not verisi.
+const DATA_KIT = {sanitize: sanitizeReport, empty: emptyData};
 
 const pad = n => String(n).padStart(2, '0');
 const stamp = d => `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}`;
@@ -19,7 +21,7 @@ const logBackupError = (what, e) => log(`backup failed (${what}): ${e?.construct
 // Dosyayı yan etkisiz okur. status: 'missing' | 'corrupt' | 'ok' | 'newer' | 'migration'.
 // 'newer' ve 'migration' (yükseltme başarısız) salt okunur açılır; data gösterilebilen kısımdır.
 // beforeMigrate(bytes, fromVersion) sürüm yükseltmeden önce çağrılır; fırlatırsa yükseltme başarısız sayılır.
-export function readState(path, currentVersion, migrations, beforeMigrate = null) {
+export function readState(path, currentVersion, migrations, beforeMigrate = null, kit = DATA_KIT) {
     const file = Gio.File.new_for_path(path);
     if (!file.query_exists(null))
         return {status: 'missing'};
@@ -38,7 +40,7 @@ export function readState(path, currentVersion, migrations, beforeMigrate = null
     // Sürümü olmayan (ya da anlamsız) dosya 1 sayılır.
     const v = Number.isInteger(raw.version) && raw.version >= 1 ? raw.version : 1;
     if (v > currentVersion)
-        return {status: 'newer', data: sanitizeReport(raw, currentVersion)?.data ?? emptyData(), dropped: 0};
+        return {status: 'newer', data: kit.sanitize(raw, currentVersion)?.data ?? kit.empty(), dropped: 0};
 
     let work = raw;
     if (v < currentVersion) {
@@ -52,20 +54,25 @@ export function readState(path, currentVersion, migrations, beforeMigrate = null
             }
         } catch (_e) {
             // Dosyaya dokunulmaz; özgün içerik gösterilir.
-            return {status: 'migration', data: sanitizeReport(JSON.parse(text), currentVersion)?.data ?? emptyData(), dropped: 0};
+            return {status: 'migration', data: kit.sanitize(JSON.parse(text), currentVersion)?.data ?? kit.empty(), dropped: 0};
         }
     }
-    const r = sanitizeReport(work, currentVersion);
+    const r = kit.sanitize(work, currentVersion);
     if (!r)
         return {status: 'corrupt'};
     return {status: 'ok', data: r.data, dropped: r.dropped, bytes};
 }
 
 export class Store {
-    // Seçenekler (sınama için): now, currentVersion, migrations, legacyPath.
+    // Seçenekler: now, currentVersion, migrations, legacyPath (sınama için); file ('data.json' ya da 'chats.json'),
+    // kit ({sanitize, empty}: dosyanın doğrulama ve boş veri işlevleri).
     constructor(dir = GLib.build_filenamev([GLib.get_user_data_dir(), 'sidekick-ai']), opts = {}) {
         this.dir = dir;
-        this.path = GLib.build_filenamev([dir, 'data.json']);
+        this._file = opts.file ?? 'data.json';
+        this._kit = opts.kit ?? DATA_KIT;
+        this._base = this._file.replace(/\.json$/, '');
+        this._dailyRe = new RegExp(`^${this._base}-\\d{4}-\\d{2}-\\d{2}\\.json$`);
+        this.path = GLib.build_filenamev([dir, this._file]);
         this.backupDir = GLib.build_filenamev([dir, 'backups']);
         this._now = opts.now ?? (() => new Date());
         this._version = opts.currentVersion ?? CURRENT_VERSION;
@@ -84,15 +91,15 @@ export class Store {
         const st = readState(this.path, this._version, this._migrations, (bytes, from) => {
             // Başarısız yedek yükseltmeyi durdurur: özgün dosya yedeksiz dönüştürülmez.
             GLib.mkdir_with_parents(this.backupDir, 0o700);
-            const dest = GLib.build_filenamev([this.backupDir, `data-v${from}-${stamp(this._now())}.json`]);
+            const dest = GLib.build_filenamev([this.backupDir, `${this._base}-v${from}-${stamp(this._now())}.json`]);
             writeBytes(dest, bytes);
-        });
+        }, this._kit);
 
         if (st.status === 'missing')
-            return {data: emptyData(), recovered: false, readOnly: null, existed: false};
+            return {data: this._kit.empty(), recovered: false, readOnly: null, existed: false};
         if (st.status === 'corrupt') {
             this._keepBroken(Gio.File.new_for_path(this.path));
-            return {data: emptyData(), recovered: true, readOnly: null, existed: true};
+            return {data: this._kit.empty(), recovered: true, readOnly: null, existed: true};
         }
         if (st.status === 'ok') {
             if (st.dropped > 0)
@@ -124,14 +131,14 @@ export class Store {
         if (bytes) {
             try {
                 this._ensureBackupDir();
-                writeBytes(GLib.build_filenamev([this.backupDir, `data-${stamp(now)}-before-cleanup.json`]), bytes);
+                writeBytes(GLib.build_filenamev([this.backupDir, `${this._base}-${stamp(now)}-before-cleanup.json`]), bytes);
             } catch (e) {
                 logBackupError('cleanup', e);
             }
         }
         try {
             const cur = Gio.File.new_for_path(this.path);
-            const daily = Gio.File.new_for_path(GLib.build_filenamev([this.backupDir, `data-${dateStr(now)}.json`]));
+            const daily = Gio.File.new_for_path(GLib.build_filenamev([this.backupDir, `${this._base}-${dateStr(now)}.json`]));
             if (!cur.query_exists(null) || daily.query_exists(null))
                 return;
             this._ensureBackupDir();
@@ -147,12 +154,12 @@ export class Store {
             throw new Error('backup directory unavailable');
     }
 
-    // En yeni DAILY_KEEP günlük yedek kalır. data-v* ve *-before-cleanup* dosyalarına dokunulmaz.
+    // En yeni DAILY_KEEP günlük yedek kalır. *-v* ve *-before-cleanup* dosyalarına dokunulmaz.
     _prune() {
         const names = [];
         const en = Gio.File.new_for_path(this.backupDir).enumerate_children('standard::name', 0, null);
         for (let i; (i = en.next_file(null));) {
-            if (DAILY_RE.test(i.get_name()))
+            if (this._dailyRe.test(i.get_name()))
                 names.push(i.get_name());
         }
         en.close(null);

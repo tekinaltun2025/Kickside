@@ -3,7 +3,7 @@
 cd "$(dirname "$0")" || exit 2
 fail=0
 total=0
-for f in parse markdown model store settings feeds assistant mime imap cal; do
+for f in parse markdown model store settings size feeds assistant context mime imap cal chats chatstore drive-backup; do
     echo "== $f"
     out=$(systemd-run --user --scope -q -p MemoryMax=3G -p MemorySwapMax=0 -- gjs -m "test-$f.js" 2>&1)
     rc=$?

@@ -30,7 +30,7 @@ function switchRow(label, name, on, onToggle) {
     return row;
 }
 
-// host: {settings, account, setTheme(v), setFlag(key, v), openAccounts()}
+// host: {settings, account, setTheme(v), setFlag(key, v), openAccounts(), backupStatus, backupBusy, setBackup(v), backupNow()}
 export function buildSettings(host) {
     const root = new St.BoxLayout({vertical: true, style_class: 'ska-set', name: 'ska-settings', x_expand: true});
     const s = host.settings;
@@ -60,11 +60,33 @@ export function buildSettings(host) {
         info.add_child(new St.Label({text: 'Connected', style_class: 'ska-acct-sub'}));
         card.add_child(info);
         g.add_child(card);
-        g.add_child(switchRow('Show Mail tab', 'ska-sw-mail', s.showMail, v => host.setFlag('showMail', v)));
-        g.add_child(switchRow('Show Calendar tab', 'ska-sw-cal', s.showCal, v => host.setFlag('showCal', v)));
         g.add_child(textButton('Manage account', 'ska-gmanage', () => host.openAccounts()));
     }
     root.add_child(g);
-    root.add_child(note('Sidekick AI keeps your tasks and notes on this computer only.'));
+    if (account) {
+        const sw = new St.BoxLayout({vertical: true, x_expand: true});
+        sw.add_child(switchRow('Show Mail tab', 'ska-sw-mail', s.showMail, v => host.setFlag('showMail', v)));
+        sw.add_child(switchRow('Show Calendar tab', 'ska-sw-cal', s.showCal, v => host.setFlag('showCal', v)));
+        root.add_child(sw);
+    }
+
+    const bk = section('Backup');
+    bk.add_child(switchRow('Back up to Google Drive', 'ska-sw-backup', s.driveBackup, v => host.setBackup(v)));
+    const status = note(host.backupStatus);
+    status.name = 'ska-backup-status';
+    bk.add_child(status);
+    const now = textButton('Back up now', 'ska-backup-now', () => host.backupNow());
+    if (host.backupBusy) {
+        now.reactive = false;
+        now.can_focus = false;
+        now.add_style_class_name('ska-btn-off');
+    }
+    now.y_align = Clutter.ActorAlign.START;
+    bk.add_child(now);
+    root.add_child(bk);
+
+    root.add_child(note('Sidekick AI keeps your tasks and notes on this computer. If you turn on Google Drive backup, copies are also stored in your Google Drive.'));
+    const ver = new St.Label({text: `Version ${host.version ?? 'dev'}`, name: 'ska-version', style_class: 'ska-version'});
+    root.add_child(ver);
     return root;
 }

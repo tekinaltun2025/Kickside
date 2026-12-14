@@ -27,7 +27,7 @@ test('dosya yoksa boş veri, hata yok', () => {
     const s = fresh();
     const r = s.load();
     eq(r.recovered, false);
-    eq(r.data, {version: 1, tasks: [], notes: [], settings: {theme: 'system', showMail: true, showCal: true, voiceReply: true, mailFilter: 'all'}, importedLegacy: false});
+    eq(r.data, {version: 1, tasks: [], notes: [], settings: {theme: 'system', showMail: true, showCal: true, voiceReply: true, mailFilter: 'all', sizeLeft: 0, sizeRight: 0, listHeight: null, driveBackup: true}, importedLegacy: false});
     ok(!exists(s.path), 'yükleme dosya yaratmamalı');
 });
 
@@ -95,7 +95,7 @@ test('ayarlar kaydedilir ve geri yüklenir; ayarsız eski dosya varsayılanla a�
     d.settings.theme = 'dark';
     d.settings.showMail = false;
     s.save(d);
-    eq(s.load().data.settings, {theme: 'dark', showMail: false, showCal: true, voiceReply: true, mailFilter: 'all'});
+    eq(s.load().data.settings, {theme: 'dark', showMail: false, showCal: true, voiceReply: true, mailFilter: 'all', sizeLeft: 0, sizeRight: 0, listHeight: null, driveBackup: true});
     write(s, JSON.stringify({version: 1, tasks: [], notes: []}));
     const r = s.load();
     eq(r.recovered, false);
@@ -272,6 +272,28 @@ test('elenen geçersiz kayıt: ilk kayıttan önce özgün baytlarla before-clea
     eq(listDir(bak(c)).filter(x => x.includes('before-cleanup')), []);
 });
 
+test('alt görevler kaydet-yükle turunda aynen korunur; geçersiz alt görev temizlik yedeği tetikler', () => {
+    const s = freshWith({now: () => NOW});
+    const d = M.emptyData();
+    const t = M.addTask(d, parseQuick('Üst 16:00'), NOW);
+    M.addSubtask(d, t.id, 'Birinci ğüş');
+    M.addSubtask(d, t.id, 'İkinci');
+    M.toggleSubtask(d, t.id, 's2');
+    s.save(d);
+    const back = s.load().data;
+    eq(back, d);
+    eq(back.tasks[0].subtasks, [{id: 's1', title: 'Birinci ğüş', done: false}, {id: 's2', title: 'İkinci', done: true}]);
+    // yalnızca alt görev geçersiz: ilk kayıttan önce özgün baytlarla yedek
+    const c = freshWith({now: () => NOW});
+    const text = JSON.stringify({version: 1, tasks: [{...TASK, subtasks: [{id: 's1', title: 'iyi'}, {id: 's2', title: ''}]}], notes: []});
+    write(c, text);
+    const r = c.load();
+    eq(r.data.tasks[0].subtasks, [{id: 's1', title: 'iyi', done: false}]);
+    c.save(r.data);
+    const f = 'data-20261212-101530-before-cleanup.json';
+    eq(read(`${bak(c)}/${f}`), text);
+});
+
 test('bozuk dosya davranışı aynı: .bozuk, boş başlangıç, salt okunur değil, yedek klasörü açılmaz', () => {
     const s = freshWith({now: () => NOW});
     write(s, '{bozuk');
@@ -334,6 +356,19 @@ test('içe aktarma: görevler ve notlar gelir, işaret konur, ayarlar da gelir (
     // yeniden başlatma: ikinci içe aktarma yok
     const again = boot(new Store(s.dir, {legacyPath: leg.path}));
     eq(again.imported, null);
+});
+
+test('içe aktarma: özgün verideki alt görevler (ve bilinmeyen alanları) korunur; özgün dosya değişmez', () => {
+    const subs = [{id: 's1', title: 'Alt bir', done: true, keep: 7}, {id: 's2', title: 'Alt iki', done: false}];
+    const leg = mkLegacy(legacyDoc({tasks: [{...TASK, id: 't1', title: 'L1', subtasks: subs}, {...TASK, id: 't2', title: 'L2'}]}));
+    const legBytes = read(leg.path);
+    const s = mkApp(leg);
+    const {r, imported} = boot(s);
+    eq(imported, {tasks: 2, notes: 1});
+    eq(r.data.tasks[0].subtasks, subs);
+    eq(r.data.tasks[1].subtasks, []);
+    eq(JSON.parse(read(s.path)).tasks[0].subtasks, subs, 'diske yazılan');
+    eq(read(leg.path), legBytes);
 });
 
 test('içe aktarma: bu uygulamanın veri dosyası vardıysa kendi ayarları kalır', () => {

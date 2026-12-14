@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Sidekick AI
+Comment=Tasks, notes, mail and calendar next to the clock
+Exec=@DIR@/open.sh
+Icon=@DIR@/icons/sidekick-app.svg
+Terminal=false
+StartupNotify=false
+Categories=Utility;
+Keywords=tasks;notes;todo;mail;calendar;assistant;
