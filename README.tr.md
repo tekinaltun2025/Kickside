@@ -35,7 +35,7 @@ Pencerenin içindeki bütün yazılar İngilizcedir.
 **Tasks (Görevler)**
 - Eklemek için tek kutu. `Report 16:00 #work tomorrow` yazıp Enter'a basın: saat, etiket ve gün metnin içinden ayrılır.
 - Görevler Overdue (gecikmiş), Today (bugün), Tomorrow (yarın) ve sonraki günler olarak gruplanır. Bugünün listesinde sarı bir çizgi şu anki saati gösterir.
-- Bir satıra tıklayınca saatini ya da gününü değiştirebilir, hatırlatmayı açıp kapatabilir, görevi silebilirsiniz. Silince Undo (geri al) çıkar.
+- Bir satıra tıklayınca adını, etiketini, saatini ya da gününü değiştirebilir, hatırlatmayı açıp kapatabilir, görevi silebilirsiniz. Silince Undo (geri al) çıkar. Alt görevin adını düzenlemek için adına tıklayın.
 - Saati olan görev için bitişten 10 dakika önce hatırlatma gelir. Bildirimde **Done** ve **Snooze 10 min** düğmeleri vardır.
 - Simgenin yanındaki sayı, bugün yapılacak ve gecikmiş görevlerin sayısıdır.
 
@@ -185,7 +185,6 @@ Henüz yapılmayanlar:
 
 Bilinen kısıtlar:
 - rclone'un ortak Google client_id'sinin 2026'da kapatılması bekleniyor. `gdrive` uzağınız için kendi client_id'nizi oluşturmanız gerekebilir.
-- Bir görevin adı oluşturulduktan sonra değiştirilemez.
 - Mail sekmesi en yeni 25 maili ve en yeni 20 okunmamış maili gösterir.
 - Maili tarayıcıda açan bağlantı henüz gerçek bir masaüstünde denenmedi.
 - Eklenti şimdiye kadar çoğunlukla yalıtılmış bir kabukta, otomatik testlerle çalıştırıldı. Gerçek masaüstünde günlük kullanım yeni başlıyor, pürüzler çıkabilir.

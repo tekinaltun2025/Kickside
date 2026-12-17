@@ -33,7 +33,7 @@ Sidekick AI is a GNOME Shell extension. It adds one icon to the top bar, right a
 **Tasks**
 - One box to add things. Type `Report 16:00 #work tomorrow` and press Enter: the time, the tag and the day are picked out of the text.
 - Tasks are grouped as Overdue, Today, Tomorrow and later days. A yellow line marks the current time in today's list.
-- Click a row to change its time or day, turn the reminder on or off, or delete it. Deleting offers Undo.
+- Click a row to change its name, tag, time or day, turn the reminder on or off, or delete it. Deleting offers Undo. Click a subtask's name to edit it.
 - A task with a time gets a reminder 10 minutes before it is due, with **Done** and **Snooze 10 min** buttons.
 - The number next to the icon is how many tasks are due today or overdue.
 
@@ -183,7 +183,6 @@ Not done yet:
 
 Known limitations:
 - rclone's shared Google client id is due to be shut down in 2026. You may need to create your own client id for your `gdrive` remote.
-- A task's title cannot be edited after it is created.
 - The mail tab shows the newest 25 messages and the newest 20 unread ones.
 - The link that opens a mail in the browser has not been checked on a real desktop yet.
 - So far the extension has mostly been exercised by its automated tests in an isolated shell. Day-to-day use on a real desktop is just starting, so expect rough edges.

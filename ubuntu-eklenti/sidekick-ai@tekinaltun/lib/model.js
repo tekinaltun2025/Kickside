@@ -1,6 +1,7 @@
 // Görev ve not modeli. Saf modül: "şimdi" her zaman parametre olarak gelir.
 // Tarihler yerel saat; görevler 'YYYY-MM-DD' + 'HH:MM' olarak tutulur.
 import {toggleCheckbox} from './markdown.js';
+import {normTag} from './parse.js';
 import {cleanSettings, defaultSettings, extras} from './settings.js';
 
 export const REMIND_LEAD_MIN = 10;
@@ -170,6 +171,24 @@ export function setTime(data, id, text) {
     return true;
 }
 
+// Ad olduğu gibi yazılır (hızlı ekleme ayrıştırılmaz). Boş ad ya da bilinmeyen kimlikte false, değişiklik yok.
+export function setTitle(data, id, text) {
+    const t = task(data, id);
+    const v = String(text ?? '').trim();
+    if (!t || !v) return false;
+    t.title = v;
+    return true;
+}
+
+// Boş etiket etiketi siler; geçerli sözcük yoksa ya da kimlik bilinmiyorsa false.
+export function setTag(data, id, text) {
+    const t = task(data, id);
+    const tag = normTag(text);
+    if (!t || tag === null) return false;
+    t.tag = tag;
+    return true;
+}
+
 export function setDay(data, id, which, now) {
     const t = task(data, id);
     if (!t) return null;
@@ -204,6 +223,14 @@ export function addSubtask(data, taskId, title) {
     const s = {id: nextId(t.subtasks, 's'), title: text, done: false};
     t.subtasks.push(s);
     return s;
+}
+
+export function setSubtaskTitle(data, taskId, subId, text) {
+    const s = task(data, taskId)?.subtasks?.find(x => x.id === subId);
+    const v = String(text ?? '').trim();
+    if (!s || !v) return false;
+    s.title = v;
+    return true;
 }
 
 export function toggleSubtask(data, taskId, subId) {

@@ -341,4 +341,55 @@ test('addTask yeni görevde boş subtasks üretir', () => {
     eq(add(M.emptyData(), 'X').subtasks, []);
 });
 
+test('görev adı düzenleme: kırpar, olduğu gibi yazar; boş, yalnızca boşluk ve bilinmeyen kimlik reddedilir', () => {
+    const d = M.emptyData();
+    const t = add(d, 'Eski ad 10:00 #iş');
+    ok(M.setTitle(d, t.id, '  Yeni ad 16:00 #ev yarın  '));
+    eq([t.title, t.time, t.tag, t.date], ['Yeni ad 16:00 #ev yarın', '10:00', 'iş', '2026-12-12'], 'parseQuick çalışmamalı');
+    for (const bad of ['', '   ', null, undefined]) {
+        eq(M.setTitle(d, t.id, bad), false);
+        eq(t.title, 'Yeni ad 16:00 #ev yarın', 'reddedilen ad değişiklik yapmamalı');
+    }
+    eq(M.setTitle(d, 'yok', 'x'), false);
+});
+
+test('etiket düzenleme: baştaki # atılır, küçük harf, boş etiketi siler, geçersiz reddedilir', () => {
+    const d = M.emptyData();
+    const t = add(d, 'Görev #iş');
+    ok(M.setTag(d, t.id, ' #ÇALIŞMA '));
+    eq(t.tag, 'çalışma');
+    ok(M.setTag(d, t.id, '##Ev2 diğer'));
+    eq(t.tag, 'ev2', 'ilk sözcük, parse.js kuralı');
+    eq(M.setTag(d, t.id, '!!!'), false);
+    eq(M.setTag(d, 'yok', 'x'), false);
+    eq(t.tag, 'ev2', 'reddedilen etiket değişiklik yapmamalı');
+    ok(M.setTag(d, t.id, '  # '));
+    eq(t.tag, '', 'boş etiket siler');
+    ok(M.setTag(d, t.id, ''));
+    eq(t.tag, '');
+});
+
+test('alt görev adı düzenleme: kırpar; boş ve bilinmeyen kimlik reddedilir', () => {
+    const d = M.emptyData();
+    const t = add(d, 'Üst');
+    const a = M.addSubtask(d, t.id, 'Birinci');
+    ok(M.setSubtaskTitle(d, t.id, a.id, '  Yeni #ev 10:00 '));
+    eq(a.title, 'Yeni #ev 10:00');
+    eq(M.setSubtaskTitle(d, t.id, a.id, '  '), false);
+    eq(M.setSubtaskTitle(d, t.id, 'zz', 'x'), false);
+    eq(M.setSubtaskTitle(d, 'yok', a.id, 'x'), false);
+    eq(a.title, 'Yeni #ev 10:00');
+});
+
+test('düzenleme tanınmayan alanları ve diğer alanları korur', () => {
+    const raw = {tasks: [{id: 't1', title: 'a', date: '2026-12-12', time: '09:00', tag: 'iş', remind: true, gelecek: {x: 1},
+        subtasks: [{id: 's1', title: 'b', done: true, not: 'n'}]}], notes: []};
+    const d = M.sanitize(raw);
+    M.setTitle(d, 't1', 'a2');
+    M.setTag(d, 't1', '#yeni');
+    M.setSubtaskTitle(d, 't1', 's1', 'b2');
+    eq(d.tasks[0], {id: 't1', title: 'a2', date: '2026-12-12', time: '09:00', tag: 'yeni', remind: true, done: false, doneAt: null,
+        notifiedFor: '', subtasks: [{id: 's1', title: 'b2', done: true, not: 'n'}], gelecek: {x: 1}});
+});
+
 run('model');

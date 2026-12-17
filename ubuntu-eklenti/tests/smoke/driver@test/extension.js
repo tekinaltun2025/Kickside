@@ -125,7 +125,7 @@ export default class Driver extends Extension {
             if (a instanceof St.Label) add('label', a.text);
             if (a instanceof St.Button) add('button', a.label);
             if (a instanceof St.Entry) add('hint', a.hint_text);
-            add('accessible', typeof a.accessible_name === 'string' ? a.accessible_name.replace(/^(Completed|Add subtask):.*/, '$1') : '');
+            add('accessible', typeof a.accessible_name === 'string' ? a.accessible_name.replace(/^(Completed|Add subtask|Edit subtask):.*/, '$1') : '');
             for (const c of a.get_children?.() ?? []) walk(c);
         };
         walk(this.popup.actor);
@@ -2279,6 +2279,346 @@ export default class Driver extends Extension {
             await sleep(100);
             this._ok(find(this.popup.actor, `ska-sub-add-${T.id}`), 'yeniden açılınca + dönmedi');
             this._eq(subIds(T.id), ['s1', 's2'], 'yeniden açılınca satırlar dönmedi');
+        });
+
+        // ================= yerinde düzenleme (görev adı, etiket, saat, alt görev adı) =================
+        const tid = probe().id;
+        const cur = () => this._data().tasks.find(x => x.id === tid);
+        const focused = name => global.stage.get_key_focus() === find(this.popup.actor, name)?.clutter_text;
+        const openRow = async () => {
+            if (this.popup._exp !== tid) {
+                this._click(`ska-row-${tid}`);
+                await sleep(150);
+            }
+        };
+        const rowTexts = () => labels(this._w(`ska-row-${tid}`));
+        const cursorEnd = e => {
+            const ct = e.clutter_text;
+            const len = e.get_text().length;
+            return (ct.cursor_position === -1 || ct.cursor_position === len) && (ct.selection_bound === -1 || ct.selection_bound === ct.cursor_position);
+        };
+
+        await this._step('düzenleme: satıra tıkla -> panelin ilk satırı başlık kutusu, dolu, odaklı, imleç sonda; Enter kaydeder, satır güncellenir, panel kapanır', async () => {
+            this._ok(!find(this.popup.actor, 'ska-edit-title'), 'kutu baştan açık');
+            this._click(`ska-row-${tid}`);
+            await sleep(150);
+            const e = this._w('ska-edit-title');
+            this._eq(e.get_text(), 'Subtask probe');
+            this._ok(this._w('ska-exp').get_children()[0] === e, 'kutu panelin ilk satırı değil');
+            this._ok(e.x_expand, 'tam genişlik değil');
+            this._ok(focused('ska-edit-title'), 'odak başlık kutusunda değil');
+            this._ok(cursorEnd(e), `imleç sonda değil: ${e.clutter_text.cursor_position}/${e.clutter_text.selection_bound}`);
+            this._eq(this._w('ska-edit-tag').get_text(), '#work');
+            e.set_text('Renamed probe');
+            e.clutter_text.emit('activate');
+            await sleep(200);
+            this._eq(cur().title, 'Renamed probe', 'dosyada yeni ad yok');
+            this._ok(!find(this.popup.actor, 'ska-exp'), 'panel kapanmadı');
+            this._ok(rowTexts().includes('Renamed probe'), 'satırda yeni ad yok');
+            this._eq([cur().time, cur().tag, cur().date], ['20:00', 'work', '2026-12-01'], 'başka alan değişti');
+        });
+
+        await this._step('düzenleme: Enter olmadan satırı kapatmak, başka satır açmak, sekme değiştirmek, ayarları açmak, menüyü kapatmak yazılan adı kaydeder', async () => {
+            const other = this.app.data.tasks.find(t => !t.done && t.id !== tid && t.date >= '2026-12-01');
+            // satırı kapatmak
+            await openRow();
+            this._w('ska-edit-title').set_text('Via row close');
+            this._click(`ska-row-${tid}`);
+            await sleep(150);
+            this._eq(cur().title, 'Via row close', 'satır kapatma');
+            this._ok(!find(this.popup.actor, 'ska-exp'));
+            // başka satır açmak
+            await openRow();
+            this._w('ska-edit-title').set_text('Via other row');
+            this._click(`ska-row-${other.id}`);
+            await sleep(150);
+            this._eq(cur().title, 'Via other row', 'başka satır');
+            this._eq(this._w('ska-edit-title').get_text(), other.title, 'yeni panel başka görevin adını göstermiyor');
+            this._ok(focused('ska-edit-title'), 'yeni panelde odak yok');
+            this._click(`ska-row-${other.id}`);
+            await sleep(100);
+            // sekme değiştirmek
+            await openRow();
+            this._w('ska-edit-title').set_text('Via tab');
+            this._click('ska-tab-notes');
+            await sleep(150);
+            this._eq(cur().title, 'Via tab', 'sekme');
+            this._click('ska-tab-tasks');
+            await sleep(150);
+            // ayarları açmak
+            await openRow();
+            this._w('ska-edit-title').set_text('Via settings');
+            this._click('ska-settings-btn');
+            await sleep(150);
+            this._eq(cur().title, 'Via settings', 'ayarlar');
+            this._click('ska-back');
+            await sleep(150);
+            this._ok(this.ind.menu.isOpen, 'menü kapandı');
+            // menüyü kapatmak
+            this.popup._exp = null;
+            this._click('ska-tab-tasks');
+            await sleep(100);
+            await openRow();
+            this._w('ska-edit-title').set_text('Via menu close');
+            this.ind.menu.close(false);
+            await sleep(300);
+            this._eq(cur().title, 'Via menu close', 'menü kapatma');
+            await this._openMenu();
+            this._click('ska-tab-tasks');
+            await sleep(150);
+            this._ok(!find(this.popup.actor, 'ska-exp'), 'yeniden açılışta panel açık');
+        });
+
+        await this._step('düzenleme: boş ve yalnızca boşluk ad reddedilir (eski ad kalır); değişmemiş metin diske yazılmaz', async () => {
+            await openRow();
+            this._w('ska-edit-title').set_text('   ');
+            this._w('ska-edit-title').clutter_text.emit('activate');
+            await sleep(150);
+            this._eq(cur().title, 'Via menu close');
+            this._ok(rowTexts().includes('Via menu close'), 'satır eski adı göstermiyor');
+            this._ok(!find(this.popup.actor, 'ska-exp'), 'panel kapanmadı');
+            let saves = 0;
+            const realSave = this.app.save;
+            this.app.save = function (...a) { saves++; return realSave.apply(this, a); };
+            try {
+                await openRow();
+                this._click(`ska-row-${tid}`);
+                await sleep(150);
+                await openRow();
+                this._w('ska-edit-title').set_text('Via menu close');
+                this._w('ska-edit-title').clutter_text.emit('activate');
+                await sleep(150);
+            } finally {
+                this.app.save = realSave;
+            }
+            this._eq(saves, 0, 'değişmemiş metin kaydedildi');
+        });
+
+        await this._step('düzenleme: Esc yazılanı atar, paneli kapatır, menü açık kalır; ikinci Esc menüyü kapatır', async () => {
+            await openRow();
+            this._w('ska-edit-title').set_text('Discard me');
+            this._ok(focused('ska-edit-title'));
+            this._esc();
+            await sleep(300);
+            this._ok(this.ind.menu.isOpen, 'Esc menüyü kapattı');
+            this._ok(!find(this.popup.actor, 'ska-exp'), 'Esc paneli kapatmadı');
+            this._eq(cur().title, 'Via menu close', 'Esc yazılanı attı');
+            this._esc();
+            await sleep(300);
+            this._ok(!this.ind.menu.isOpen, 'ikinci Esc menüyü kapatmadı');
+            await this._openMenu();
+            this._click('ska-tab-tasks');
+            await sleep(150);
+        });
+
+        await this._step('düzenleme: etiket değişir (# atılır, küçük harf), boş etiket siler; Enter\'sız saat kaydedilir, geçersiz saat geri döner', async () => {
+            await openRow();
+            this._eq(this._w('ska-edit-tag').get_text(), '#work');
+            this._eq(this._w('ska-edit-tag').hint_text, '#tag');
+            this._w('ska-edit-tag').set_text('#Urgent');
+            this._w('ska-edit-tag').clutter_text.emit('activate');
+            await sleep(150);
+            this._eq(cur().tag, 'urgent');
+            this._ok(!find(this.popup.actor, 'ska-exp'), 'etiket Enter paneli kapatmadı');
+            await openRow();
+            this._eq(this._w('ska-edit-tag').get_text(), '#urgent');
+            this._w('ska-edit-tag').set_text('');
+            this._w('ska-edit-tag').clutter_text.emit('activate');
+            await sleep(150);
+            this._eq(cur().tag, '', 'boş etiket silmedi');
+            this._eq(findAll(this._w(`ska-row-${tid}`), a => a.has_style_class_name?.('ska-dot')).length, 0, 'etiket noktası kaldı');
+            await openRow();
+            this._eq(this._w('ska-edit-tag').get_text(), '');
+            // Enter'sız saat ve etiket: yazıp satırı kapat
+            this._w('ska-edit-tag').set_text('work');
+            this._w('ska-time').set_text('21.15');
+            this._click(`ska-row-${tid}`);
+            await sleep(150);
+            this._eq([cur().time, cur().tag], ['21:15', 'work'], 'Enter\'sız saat/etiket');
+            await openRow();
+            this._w('ska-time').set_text('abc');
+            this._click(`ska-row-${tid}`);
+            await sleep(150);
+            this._eq(cur().time, '21:15', 'geçersiz saat yazıldı');
+            await openRow();
+            this._eq(this._w('ska-time').get_text(), '21:15', 'geçersiz saat geri dönmedi');
+            // saat kutusunda Enter: kaydeder, panel açık kalır
+            this._w('ska-time').set_text('20:00');
+            this._w('ska-time').clutter_text.emit('activate');
+            await sleep(150);
+            this._eq(cur().time, '20:00');
+            this._ok(find(this.popup.actor, 'ska-exp'), 'saat Enter paneli kapattı');
+            this._click(`ska-row-${tid}`);
+            await sleep(100);
+        });
+
+        await this._step('düzenleme: düğmeler ve biten işaretleme yazılan adı kaybettirmez; popup.refresh() yarım metni, odağı ve imleci korur; Esc atar', async () => {
+            await openRow();
+            this._w('ska-edit-title').set_text('Chip keeps title');
+            this._click('ska-remind');
+            await sleep(150);
+            this._eq(cur().title, 'Chip keeps title', 'Remind adı kaybettirdi');
+            this._click('ska-remind');
+            await sleep(150);
+            this._w('ska-edit-title').set_text('Chip2 keeps title');
+            this._click('ska-day-today');
+            await sleep(150);
+            this._eq(cur().title, 'Chip2 keeps title', 'Today adı kaybettirdi');
+            // yarım metin + odak + imleç, dışarıdan gelen yenileme
+            const e = this._w('ska-edit-title');
+            e.grab_key_focus();
+            e.set_text('Half written');
+            e.clutter_text.set_cursor_position(4);
+            e.clutter_text.set_selection_bound(4);
+            this.popup.refresh();
+            await sleep(150);
+            const e2 = this._w('ska-edit-title');
+            this._ok(e2 !== e, 'kutu yeniden kurulmadı (test anlamsız)');
+            this._eq(e2.get_text(), 'Half written');
+            this._ok(focused('ska-edit-title'), 'yenilemeden sonra odak kayboldu');
+            this._eq([e2.clutter_text.cursor_position, e2.clutter_text.selection_bound], [4, 4], 'imleç');
+            // boş taslak: düzenleme bitmeden eski ada dönmez
+            e2.set_text('');
+            this.app.refresh();
+            await sleep(150);
+            this._eq(this._w('ska-edit-title').get_text(), '', 'boş taslak eski ada döndü');
+            this._ok(focused('ska-edit-title'), 'boş taslakta odak kayboldu');
+            this._eq(cur().title, 'Half written', 'boş ad yazıldı');
+            // yarım saat de taslak olarak korunur
+            this._w('ska-edit-title').set_text('Half written');
+            this._w('ska-time').set_text('2');
+            this.app.refresh();
+            await sleep(150);
+            this._eq(this._w('ska-time').get_text(), '2', 'yarım saat kayboldu');
+            // Esc: yazılanı atar
+            this._w('ska-edit-title').grab_key_focus();
+            this._w('ska-edit-title').set_text('Gone');
+            this._esc();
+            await sleep(250);
+            this._eq(cur().title, 'Half written');
+            this._eq(cur().time, '20:00');
+            // biten işaretleme adı kaybettirmez
+            await openRow();
+            this._w('ska-edit-title').set_text('Done keeps title');
+            this._click(`ska-chk-${tid}`);
+            await sleep(600);
+            this._eq(cur().title, 'Done keeps title', 'biten işaretleme adı kaybettirdi');
+            this._eq(cur().done, true);
+            if (!this.popup._showDone) this._click('ska-more');
+            await sleep(150);
+            // biten görevde de düzenlenir
+            this._click(`ska-row-${tid}`);
+            await sleep(150);
+            this._eq(this._w('ska-edit-title').get_text(), 'Done keeps title');
+            this._w('ska-edit-title').set_text('Done edited');
+            this._w('ska-edit-title').clutter_text.emit('activate');
+            await sleep(150);
+            this._eq(cur().title, 'Done edited', 'biten görev düzenlenmedi');
+            this._click(`ska-chk-${tid}`);
+            await sleep(600);
+            if (this.popup._showDone) this._click('ska-more');
+            await sleep(100);
+            this._eq(cur().done, false);
+            await openRow();
+            this._w('ska-edit-title').set_text('Subtask probe');
+            this._w('ska-edit-title').clutter_text.emit('activate');
+            await sleep(150);
+            this._eq(cur().title, 'Subtask probe');
+        });
+
+        await this._step('düzenleme: alt görev başlığı tıklanır (Edit subtask:), yerinde kutu odaklı ve dolu, satır zıplamaz; Enter kaydeder; + kutusuyla aynı anda açık olmaz', async () => {
+            const btn = this._w(`ska-sub-title-${tid}-s1`);
+            this._eq(btn.accessible_name, 'Edit subtask: First step');
+            const h0 = this._w(subName(tid, 's1')).height;
+            this._click(btn);
+            await sleep(150);
+            const e = this._w('ska-sub-edit');
+            this._eq(e.get_text(), 'First step');
+            this._ok(focused('ska-sub-edit'), 'odak alt görev kutusunda değil');
+            this._ok(cursorEnd(e), 'imleç sonda değil');
+            this._ok(!find(this.popup.actor, `ska-sub-title-${tid}-s1`), 'başlık düğmesi kutuyla birlikte duruyor');
+            this._ok(!find(this.popup.actor, 'ska-sub-entry'), '+ kutusu da açık');
+            const h1 = this._w(subName(tid, 's1')).height;
+            this._ok(Math.abs(h1 - h0) <= 4, `satır yüksekliği zıpladı: ${h0} -> ${h1}`);
+            const r = this._w(subName(tid, 's1')).get_transformed_extents();
+            const er = e.get_transformed_extents();
+            this._ok(er.origin.x + er.size.width <= r.origin.x + r.size.width + 0.5, 'kutu satırdan taştı');
+            e.set_text('First renamed');
+            e.clutter_text.emit('activate');
+            await sleep(150);
+            this._eq(this._data().tasks.find(x => x.id === tid).subtasks[0].title, 'First renamed');
+            this._ok(!find(this.popup.actor, 'ska-sub-edit'), 'Enter kutuyu kapatmadı');
+            this._eq(this._w(`ska-sub-title-${tid}-s1`).accessible_name, 'Edit subtask: First renamed');
+            this._ok(labels(this._w(subName(tid, 's1'))).includes('First renamed'), 'satırda yeni ad yok');
+            // + kutusu açılınca düzenleme kutusu kapanır; tersi de
+            this._click(`ska-sub-title-${tid}-s2`);
+            await sleep(100);
+            this._ok(find(this.popup.actor, 'ska-sub-edit'));
+            this._click(`ska-sub-add-${tid}`);
+            await sleep(100);
+            this._ok(!find(this.popup.actor, 'ska-sub-edit') && find(this.popup.actor, 'ska-sub-entry'), '+ düzenleme kutusunu kapatmadı');
+            this._click(`ska-sub-title-${tid}-s2`);
+            await sleep(100);
+            this._ok(find(this.popup.actor, 'ska-sub-edit') && !find(this.popup.actor, 'ska-sub-entry'), 'düzenleme + kutusunu kapatmadı');
+        });
+
+        await this._step('düzenleme: alt görev Esc geri alır (menü açık), boş ad reddedilir, başka alt göreve geçmek kaydeder, yenileme yarım metni korur', async () => {
+            const sub = id => this._data().tasks.find(x => x.id === tid).subtasks.find(s => s.id === id).title;
+            this._w('ska-sub-edit').set_text('Throw away');
+            this._esc();
+            await sleep(300);
+            this._ok(this.ind.menu.isOpen, 'Esc menüyü kapattı');
+            this._ok(!find(this.popup.actor, 'ska-sub-edit'), 'Esc kutuyu kapatmadı');
+            this._eq(sub('s2'), 'Second step', 'Esc yazılanı attı');
+            this._click(`ska-sub-title-${tid}-s2`);
+            await sleep(100);
+            this._w('ska-sub-edit').set_text('  ');
+            this._w('ska-sub-edit').clutter_text.emit('activate');
+            await sleep(150);
+            this._eq(sub('s2'), 'Second step', 'boş ad kabul edildi');
+            this._ok(!find(this.popup.actor, 'ska-sub-edit'));
+            this._click(`ska-sub-title-${tid}-s2`);
+            await sleep(100);
+            const e = this._w('ska-sub-edit');
+            e.set_text('Sec half');
+            e.clutter_text.set_cursor_position(3);
+            e.clutter_text.set_selection_bound(3);
+            this.popup.refresh();
+            await sleep(150);
+            const e2 = this._w('ska-sub-edit');
+            this._ok(e2 !== e, 'kutu yeniden kurulmadı');
+            this._eq(e2.get_text(), 'Sec half');
+            this._ok(focused('ska-sub-edit'), 'alt görev kutusunda odak kayboldu');
+            this._eq([e2.clutter_text.cursor_position, e2.clutter_text.selection_bound], [3, 3], 'imleç');
+            this._click(`ska-sub-title-${tid}-s1`);
+            await sleep(150);
+            this._eq(sub('s2'), 'Sec half', 'başka alt göreve geçmek kaydetmedi');
+            this._eq(this._w('ska-sub-edit').get_text(), 'First renamed');
+            // adları eski haline getir
+            this._w('ska-sub-edit').set_text('First step');
+            this._w('ska-sub-edit').clutter_text.emit('activate');
+            await sleep(150);
+            this._click(`ska-sub-title-${tid}-s2`);
+            await sleep(100);
+            this._w('ska-sub-edit').set_text('Second step');
+            this._w('ska-sub-edit').clutter_text.emit('activate');
+            await sleep(150);
+            this._eq(this._data().tasks.find(x => x.id === tid).subtasks, [{id: 's1', title: 'First step', done: true}, {id: 's2', title: 'Second step', done: false}]);
+        });
+
+        await this._step('ekran görüntüsü: düzenleme açık, görev ve alt görev (açık ve koyu tema)', async () => {
+            await openRow();
+            await both('duzenleme-gorev');
+            this._ok(find(this.popup.actor, 'ska-edit-title'), 'tema değişince panel kapandı');
+            this._click(`ska-row-${tid}`);
+            await sleep(100);
+            this._click(`ska-sub-title-${tid}-s1`);
+            await sleep(150);
+            await both('duzenleme-alt-gorev');
+            this._ok(find(this.popup.actor, 'ska-sub-edit'), 'tema değişince alt görev kutusu kapandı');
+            this._w('ska-sub-edit').clutter_text.emit('activate');
+            await sleep(150);
+            this._eq(probe().title, 'Subtask probe');
         });
 
         // ---- boyutlandırma ----

@@ -2,7 +2,18 @@
 // Saf modül: GNOME Shell ya da GLib gerektirmez.
 
 const TAG_RE = /(^|\s)#([\p{L}\d]+)/u;
+const TAG_WORD_RE = /^[\p{L}\d]+/u;
 const TIME_RE = /^([01]?\d|2[0-3])[:.]([0-5]\d)$/;
+
+// Elle yazılan etiketi hızlı eklemedeki kuralla normalleştirir: baştaki # atılır, ilk sözcük küçük harfe çevrilir.
+// Boş girdi '' (etiketi sil); geçerli sözcük yoksa null.
+export function normTag(text) {
+    const v = String(text ?? '').trim().replace(/^#+/, '').trim();
+    if (!v)
+        return '';
+    const m = v.match(TAG_WORD_RE);
+    return m ? m[0].toLocaleLowerCase('tr') : null;
+}
 
 export function parseQuick(input) {
     let v = String(input ?? '').trim();

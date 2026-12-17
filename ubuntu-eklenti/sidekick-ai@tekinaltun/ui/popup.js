@@ -62,6 +62,10 @@ export class Popup {
         this._focusId = 0;
         this._subEntry = null;      // alt görev giriş kutusu açık olan görevin kimliği
         this._subEntryActor = null;
+        this._subEdit = null;       // adı düzenlenen alt görev: {taskId, subId}
+        this._edits = [];           // açık düzenleme kutuları: {key, entry, get, set, active, d}
+        this._drafts = new Map();   // yeniden çizim arasında taşınan yarım metin, odak ve imleç
+        this._focusEdit = null;     // çizimden sonra odak verilecek kutunun anahtarı (imleç sonda)
         this._drag = null;          // sürüklemenin durumu: {handle, grab, ...}
         this._lastPress = null;     // çift tıklama için son tutamak basışı: {time, x, y}
 
@@ -165,6 +169,7 @@ export class Popup {
         this._mode = 'add';
         this._exp = null;
         this._subEntry = null;
+        this._subEdit = null;
         this._entry.set_text('');
         this._forceEnd = true;
         this.applySize();
@@ -179,7 +184,10 @@ export class Popup {
     }
 
     onClose() {
+        const changed = this._commitEdits();
         this._open = false;
+        if (changed)
+            this._host.changed(); // pencere kapalı: yalnızca rozet sayacı yenilenir
         this._endDrag(true);
         this._host.session.cancelListening();
     }
@@ -193,6 +201,15 @@ export class Popup {
         }
         if (this._host.session.listening) {
             this._host.session.cancelListening();
+            return true;
+        }
+        if (this._edits.some(r => this._hasFocus(r))) {
+            // Düzenleme kutusunda Esc: yazılan atılır, kutu (görevde panel) kapanır, menü açık kalır.
+            this._discardEdits();
+            this._exp = null;
+            this._subEdit = null;
+            this._renderList();
+            this._focusMain();
             return true;
         }
         if (this._subEntry) {
@@ -224,7 +241,7 @@ export class Popup {
         if (!this._open)
             return;
         this._renderHead();
-        if (!this._noteOpen && !this._settingsOpen && this._exp === null && !this._subEntry && (this._tab === 'tasks' || this._tab === 'cal'))
+        if (!this._noteOpen && !this._settingsOpen && this._exp === null && !this._subEntry && !this._subEdit && (this._tab === 'tasks' || this._tab === 'cal'))
             this._renderList();
     }
 
@@ -262,7 +279,7 @@ export class Popup {
 
     // Klavye odağını geçerli görünümün yazı kutusuna ver (Mail/Takvim/Ayarlar'da kutu yok).
     _focusMain() {
-        if (this._noteOpen || this._settingsOpen)
+        if (this._noteOpen || this._settingsOpen || this._edits.some(r => this._hasFocus(r)))
             return;
         if (this._subEntryActor && this._tab === 'tasks') {
             this._subEntryActor.grab_key_focus();
@@ -310,6 +327,92 @@ export class Popup {
     _mutated() {
         this._host.save();
         this._host.changed();
+    }
+
+    // ---- yerinde düzenleme ----------------------------------------------------
+    // Düzenleme kutuları _edits'te tutulur; yazma tek yerden (_commitEdits) yapılır ve çizimden önce çalışır.
+    // Odaklı kutunun key-focus-out'una bağlanılmaz: liste yeniden çizilirken kutu yok edilir, çizim tetiklenirdi.
+    _hasFocus(r) {
+        return global.stage.get_key_focus() === r.entry.clutter_text;
+    }
+
+    _task(id) {
+        return this._data.tasks.find(t => t.id === id);
+    }
+
+    _discardEdits() {
+        this._edits = [];
+        this._drafts.clear();
+    }
+
+    // Açık kutuları modele yazar; değişiklik varsa yalnızca kaydeder (yeniden çizmez). Kayıtlar yazmadan önce
+    // temizlenir. keep: hâlâ açık kalacak kutuların yarım metni, odağı ve imleci _drafts'a alınır.
+    _commitEdits(keep = false) {
+        const recs = this._edits;
+        if (!recs.length)
+            return false;
+        this._edits = [];
+        this._drafts.clear();
+        let changed = false;
+        for (const r of recs) {
+            const before = r.get();
+            if (before === undefined)
+                continue; // satır silinmiş
+            const text = r.entry.get_text();
+            const ok = r.set(text);
+            if (ok && r.get() !== before)
+                changed = true;
+            if (keep && r.active()) {
+                const ct = r.entry.clutter_text;
+                // Yazılamayan metin (boş ad, yarım saat) kutuda kalsın; yazılan metin modelden gelir.
+                this._drafts.set(r.key, {text: ok ? null : text, pos: ct.cursor_position, sel: ct.selection_bound, focus: this._hasFocus(r)});
+            }
+        }
+        if (changed)
+            this._host.save();
+        return changed;
+    }
+
+    // Düzenlemeyi bitirir (Enter): yazar, açık düzenleme durumunu kapatır, yeniden çizer.
+    _endEdit(keepPanel = false) {
+        const changed = this._commitEdits();
+        if (!keepPanel)
+            this._exp = null;
+        this._subEdit = null;
+        if (changed)
+            this._host.changed();
+        else
+            this._render();
+        this._focusMain();
+    }
+
+    // Düzenleme kutusu: taslak varsa onu gösterir, kayıt listesine ekler. Odak, kutu sahneye girdikten sonra _applyEditFocus'ta verilir.
+    _editBox(o) {
+        const entry = new St.Entry({style_class: o.cls, name: o.name, hint_text: o.hint ?? '', can_focus: true,
+            x_expand: !!o.expand, accessible_name: o.label});
+        const d = this._drafts.get(o.key);
+        this._drafts.delete(o.key);
+        entry.set_text(d?.text ?? o.text);
+        entry.clutter_text.connect('activate', o.onEnter);
+        this._edits.push({key: o.key, entry, get: o.get, set: o.set, active: o.active, d});
+        return entry;
+    }
+
+    _applyEditFocus() {
+        const want = this._focusEdit;
+        this._focusEdit = null;
+        const r = this._edits.find(x => x.key === want) ?? this._edits.find(x => x.d?.focus);
+        if (!r)
+            return;
+        const ct = r.entry.clutter_text;
+        r.entry.grab_key_focus();
+        if (r.key === want || !r.d) {
+            ct.set_cursor_position(-1);
+            ct.set_selection_bound(ct.cursor_position);
+        } else {
+            ct.set_cursor_position(r.d.pos);
+            ct.set_selection_bound(r.d.sel);
+        }
     }
 
     _scheduleRender(ms) {
@@ -422,6 +525,7 @@ export class Popup {
                 this._mode = 'add';
                 this._exp = null;
                 this._subEntry = null;
+                this._subEdit = null;
                 this._entry.set_text('');
                 this._render();
                 this._focusMain();
@@ -461,6 +565,7 @@ export class Popup {
         } else
             this._stick = false;
         this._forceEnd = false;
+        this._commitEdits(true);
         this._list.destroy_all_children();
         this._subEntryActor = null;
         this._asst.updateBar();
@@ -479,6 +584,8 @@ export class Popup {
         // Yerleşim sonrası 'changed' gelmezse (boyut aynı kaldıysa) da en alta insin.
         if (this._stick)
             this._followEnd();
+        this._applyEditFocus();
+        this._drafts.clear();
         this._restoreFocus();
     }
 
@@ -631,6 +738,8 @@ export class Popup {
                 this._exp = null;
             if (this._subEntry === t.id)
                 this._subEntry = null;
+            if (this._subEdit?.taskId === t.id)
+                this._subEdit = null;
             row.set_style_class_name(`ska-row${upd.done ? ' ska-done' : ''}`);
             chk.set_style_class_name(`ska-chk${upd.done ? ' ska-chk-on' : ''}`);
             tick.opacity = upd.done ? 255 : 0;
@@ -670,6 +779,8 @@ export class Popup {
 
         row.connect('clicked', () => {
             this._exp = this._exp === t.id ? null : t.id;
+            if (this._exp)
+                this._focusEdit = `title:${t.id}`;
             this._renderList();
         });
         parent.add_child(row);
@@ -701,13 +812,35 @@ export class Popup {
             this._mutated();
         });
         row.add_child(chk);
-        row.add_child(wrapLabel(new St.Label({text: sub.title, style_class: 'ska-sub-title', x_expand: true, y_align: Clutter.ActorAlign.CENTER})));
+        if (this._subEdit?.taskId === t.id && this._subEdit.subId === sub.id) {
+            row.add_child(this._editBox({
+                key: `sub:${t.id}:${sub.id}`, name: 'ska-sub-edit', cls: 'ska-sub-entry ska-sub-edit', expand: true,
+                label: 'Subtask name', text: sub.title,
+                get: () => this._task(t.id)?.subtasks?.find(x => x.id === sub.id)?.title,
+                set: text => M.setSubtaskTitle(this._data, t.id, sub.id, text),
+                active: () => this._subEdit?.taskId === t.id && this._subEdit.subId === sub.id,
+                onEnter: () => this._endEdit(true),
+            }));
+        } else {
+            const title = new St.Button({style_class: 'ska-sub-title-btn', name: `ska-sub-title-${t.id}-${sub.id}`, can_focus: true,
+                x_expand: true, x_align: Clutter.ActorAlign.FILL, y_align: Clutter.ActorAlign.CENTER, accessible_name: `Edit subtask: ${sub.title}`});
+            title.set_child(wrapLabel(new St.Label({text: sub.title, style_class: 'ska-sub-title', x_expand: true, x_align: Clutter.ActorAlign.START, y_align: Clutter.ActorAlign.CENTER})));
+            title.connect('clicked', () => {
+                this._subEntry = null;
+                this._subEdit = {taskId: t.id, subId: sub.id};
+                this._focusEdit = `sub:${t.id}:${sub.id}`;
+                this._renderList();
+            });
+            row.add_child(title);
+        }
         const del = new St.Button({style_class: 'ska-sub-del', name: `ska-sub-del-${t.id}-${sub.id}`, can_focus: true,
             y_align: Clutter.ActorAlign.CENTER, child: icon('window-close-symbolic', 'ska-ic-s'), accessible_name: 'Delete subtask'});
         del.connect('clicked', () => {
             const rec = M.deleteSubtask(this._data, t.id, sub.id);
             if (!rec)
                 return;
+            if (this._subEdit?.subId === sub.id)
+                this._subEdit = null;
             this._mutated();
             this._showSnack('Subtask deleted', () => {
                 M.restoreSubtask(this._data, rec);
@@ -740,6 +873,7 @@ export class Popup {
 
     _toggleSubEntry(id) {
         this._subEntry = this._subEntry === id ? null : id;
+        this._subEdit = null;
         this._renderList();
         if (this._subEntry)
             this._subEntryActor?.grab_key_focus();
@@ -767,18 +901,21 @@ export class Popup {
         const today = M.dateStr(this._host.now());
         const panel = new St.BoxLayout({vertical: true, style_class: 'ska-exp', name: 'ska-exp', x_expand: true});
 
+        const active = () => this._exp === t.id;
+        panel.add_child(this._editBox({
+            key: `title:${t.id}`, name: 'ska-edit-title', cls: 'ska-edit-title', expand: true, label: 'Task name', text: t.title,
+            get: () => this._task(t.id)?.title,
+            set: text => M.setTitle(this._data, t.id, text),
+            active, onEnter: () => this._endEdit(),
+        }));
+
         const l1 = new St.BoxLayout({style_class: 'ska-exp-line'});
-        const tmi = new St.Entry({style_class: 'ska-tmi', name: 'ska-time', hint_text: 'HH:MM', text: t.time, can_focus: true,
-            accessible_name: 'Time'});
-        tmi.clutter_text.connect('activate', () => {
-            if (M.setTime(this._data, t.id, tmi.get_text())) {
-                this._mutated();
-                this._render();
-            } else {
-                tmi.set_text(t.time);
-            }
-        });
-        l1.add_child(tmi);
+        l1.add_child(this._editBox({
+            key: `time:${t.id}`, name: 'ska-time', cls: 'ska-tmi', hint: 'HH:MM', label: 'Time', text: t.time,
+            get: () => this._task(t.id)?.time,
+            set: text => M.setTime(this._data, t.id, text),
+            active, onEnter: () => this._endEdit(true),
+        }));
         l1.add_child(this._chip('Today', null, t.date <= today, 'ska-day-today', () => {
             M.setDay(this._data, t.id, 'today', this._host.now());
             this._mutated();
@@ -797,13 +934,18 @@ export class Popup {
         panel.add_child(l1);
 
         const l2 = new St.BoxLayout({style_class: 'ska-exp-line'});
-        if (t.tag)
-            l2.add_child(new St.Label({text: `#${t.tag}`, style_class: 'ska-tagtext', y_align: Clutter.ActorAlign.CENTER}));
+        l2.add_child(this._editBox({
+            key: `tag:${t.id}`, name: 'ska-edit-tag', cls: 'ska-edit-tag', hint: '#tag', label: 'Tag', text: t.tag ? `#${t.tag}` : '',
+            get: () => this._task(t.id)?.tag,
+            set: text => M.setTag(this._data, t.id, text),
+            active, onEnter: () => this._endEdit(),
+        }));
         l2.add_child(new St.Widget({x_expand: true}));
         const del = this._chip('', 'user-trash-symbolic', false, 'ska-task-del', () => {
             const rec = M.deleteTask(this._data, t.id);
             if (!rec)
                 return;
+            this._discardEdits();
             this._exp = null;
             this._subEntry = null;
             this._mutated();
