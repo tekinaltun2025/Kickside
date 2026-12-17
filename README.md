@@ -15,7 +15,12 @@
 
 Sidekick AI is a GNOME Shell extension. It adds one icon to the top bar, right after the clock. Click it and a compact panel drops down. Click anywhere else, or press Esc, and it is gone.
 
-> **Version 2.0.** Built and tested on Ubuntu 26.04 with GNOME Shell 50 (Wayland). See [Status and roadmap](#status-and-roadmap).
+> **Version 2.0.1.** Built and tested on Ubuntu 26.04 with GNOME Shell 50 (Wayland). See [Status and roadmap](#status-and-roadmap).
+
+## What's new in 2.0.1
+
+- **Edit tasks.** Change a task's name and tag, or a subtask's name, after you have added it.
+- A time typed without pressing Enter is no longer lost.
 
 ## What's new in 2.0
 
