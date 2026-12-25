@@ -15,7 +15,7 @@ import {statusText} from '../lib/drive-backup.js';
 import {AssistantView} from './assistantView.js';
 import {fillFeed} from './feedViews.js';
 import {buildSettings} from './settingsView.js';
-import {icon, wrapLabel, nowLine} from './widgets.js';
+import {icon, wrapLabel, nowLine, NoteEntry} from './widgets.js';
 
 const UNDO_MS = 6000;
 const DONE_ANIM_MS = 340;
@@ -105,7 +105,11 @@ export class Popup {
         this.actor.add_child(this._scroll);
         this.actor.add_child(this._asst.bar);
         // Yerleşim bitince (upper/page_size değişince) Assistant listesi yapışıksa en alta iner; değilse kullanıcının yeri korunur.
-        this._scroll.vadjustment.connect('changed', () => this._followEnd());
+        this._scroll.vadjustment.connect('changed', () => {
+            this._followEnd();
+            if (this._cursorPending)
+                this._followCursor();
+        });
 
         host.session.onChange = () => {
             // Kullanıcı mesajı eklendiyse (yazılı ya da sesli) liste her zaman en alta iner.
@@ -313,6 +317,25 @@ export class Popup {
             adj.value = this._keepValue;
             this._keepValue = null;
         }
+    }
+
+    // Not düzenlenirken imleç görünür alanın dışına çıkarsa görünümü ona kaydırır.
+    _followCursor() {
+        const src = this._noteEntry;
+        if (!src)
+            return;
+        const ct = src.clutter_text;
+        const [ok, , y, lineHeight] = ct.position_to_coords(ct.cursor_position);
+        if (!ok)
+            return;
+        const adj = this._scroll.vadjustment;
+        const top = src.y + ct.y + y;
+        const margin = 12;
+        const want = Math.max(adj.lower, Math.min(adj.value, top - margin), top + lineHeight + margin - adj.page_size);
+        const max = Math.max(adj.lower, adj.upper - adj.page_size);
+        // Yeni satırda upper henüz eski olabilir: yerleşim bitince ('changed') bir kez daha denenir.
+        this._cursorPending = want > max;
+        adj.value = Math.min(want, max);
     }
 
     _openSettings() {
@@ -998,7 +1021,7 @@ export class Popup {
             return;
         }
         if (this._noteEdit) {
-            const src = new St.Entry({style_class: 'ska-src', name: 'ska-note-src', x_expand: true, can_focus: true,
+            const src = new NoteEntry({style_class: 'ska-src', name: 'ska-note-src', x_expand: true, can_focus: true,
                 accessible_name: 'Note text, Markdown'});
             const ct = src.clutter_text;
             ct.single_line_mode = false;
@@ -1008,8 +1031,15 @@ export class Popup {
             src.set_text(n.body);
             ct.connect('text-changed', () => {
                 M.updateNote(this._data, n.id, src.get_text(), this._host.now());
-                this._mutated();
+                this._host.save(); // _mutated() listeyi yeniden kurar: kutu yok olur, imleç her tuşta sona atlar
+                this._followCursor();
             });
+            ct.connect('cursor-changed', () => this._followCursor());
+            src.connect('destroy', () => {
+                this._noteEntry = null;
+                this._cursorPending = false;
+            });
+            this._noteEntry = src;
             this._list.add_child(src);
             src.grab_key_focus();
             return;

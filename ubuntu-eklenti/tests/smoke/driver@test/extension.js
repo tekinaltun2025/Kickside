@@ -449,6 +449,130 @@ export default class Driver extends Extension {
             await sleep(100);
         });
 
+        await this._step('uzun not: önizlemede ve düzenlemede çubuk, sona kaydırma', async () => {
+            const old = this.app.data.notes.map(n => n.id);
+            // Sanal imleç menü açılmadan yerine konur: açık menü varken üst çubuktan geçerse kabuk başka menüye atlar.
+            const ptr = Clutter.get_default_backend().get_default_seat().create_virtual_device(Clutter.InputDeviceType.POINTER_DEVICE);
+            this.ind.menu.close(false);
+            ptr.notify_absolute_motion(GLib.get_monotonic_time(), 640, 400);
+            await sleep(200);
+            await this._openMenu();
+            this._click('ska-tab-notes');
+            await sleep(100);
+            this._type('Long note');
+            this._enter();
+            await sleep(100);
+            const n = this.app.data.notes.find(x => !old.includes(x.id));
+            const long = Array.from({length: 80}, (_v, i) => i % 10 === 3
+                ? `Line ${i + 1} ` + 'wraps around because it is long '.repeat(8) : `Line ${i + 1}`).join('\n\n');
+            n.body = long;
+            const sc = this._w('ska-scroll'), adj = sc.vadjustment;
+            const rect = a => { const e = a.get_transformed_extents(); return [e.origin.y, e.origin.y + e.size.height]; };
+            const inView = (top, bottom) => top >= rect(sc)[0] - 1 && bottom <= rect(sc)[1] + 1;
+            this._click(`ska-note-${n.id}`);
+            for (const mode of ['onizleme', 'duzenleme']) {
+                if (mode === 'duzenleme') this._click('ska-note-edit');
+                adj.value = 0;
+                await sleep(300);
+                this._ok(adj.upper > adj.page_size, `${mode}: taşma yok ${adj.upper}/${adj.page_size}`);
+                this._ok(sc.vscrollbar_visible, `${mode}: çubuk yok`);
+                if (mode === 'duzenleme') {
+                    const e = this._w('ska-note-src'), ct = e.clutter_text;
+                    const need = ct.get_preferred_height(ct.width)[1];
+                    this._ok(ct.height >= need, `metin kırpılıyor ${ct.height} < ${need}`);
+                }
+                for (const t of ['light', 'dark']) {
+                    iface.set_string('color-scheme', t === 'dark' ? 'prefer-dark' : 'default');
+                    await sleep(400);
+                    await this._shot(`uzun-not-${mode}-${t}.png`);
+                }
+                iface.set_string('color-scheme', 'default');
+                await sleep(400);
+                adj.value = adj.upper - adj.page_size;
+                await sleep(200);
+                const last = mode === 'onizleme' ? this._w('ska-prev').get_last_child() : this._w('ska-note-src').clutter_text;
+                const [top, bottom] = rect(last);
+                this._ok(rect(sc)[1] >= bottom - 1 && bottom > rect(sc)[0], `${mode}: son satır görünmüyor ${top}-${bottom} / ${rect(sc)}`);
+            }
+
+            // imleç takibi (sanal klavye)
+            this._kb ??= Clutter.get_default_backend().get_default_seat().create_virtual_device(Clutter.InputDeviceType.KEYBOARD_DEVICE);
+            const key = async (k, times = 1) => {
+                for (let i = 0; i < times; i++) {
+                    this._kb.notify_keyval(GLib.get_monotonic_time(), k, Clutter.KeyState.PRESSED);
+                    this._kb.notify_keyval(GLib.get_monotonic_time(), k, Clutter.KeyState.RELEASED);
+                    await sleep(20);
+                }
+                await sleep(250);
+            };
+            const ct = this._w('ska-note-src').clutter_text;
+            const cursorSeen = what => {
+                const [, , y, lh] = ct.position_to_coords(ct.cursor_position);
+                const top = rect(ct)[0] + y;
+                this._ok(inView(top, top + lh), `${what}: imleç görünmüyor ${top} / ${rect(sc)} (value ${adj.value}, upper ${adj.upper})`);
+            };
+            ct.grab_key_focus();
+            ct.set_selection(0, 0);
+            await sleep(250);
+            cursorSeen('başa git');
+            await key(Clutter.KEY_Down, 60);
+            this._ok(adj.value > 0, 'aşağı okta görünüm kaymadı');
+            cursorSeen('aşağı ok');
+            await key(Clutter.KEY_Up, 55);
+            cursorSeen('yukarı ok');
+            const at = ct.cursor_position, text = ct.text;
+            await key(Clutter.KEY_x);
+            await key(Clutter.KEY_y);
+            this._ok(this._w('ska-note-src').clutter_text === ct, 'yazarken kutu yeniden kuruldu');
+            const pos = at < 0 ? [...text].length : at;
+            this._eq(n.body, [...text].slice(0, pos).join('') + 'xy' + [...text].slice(pos).join(''), 'ortada yazma');
+            cursorSeen('ortada yazma');
+            ct.set_selection(-1, -1);
+            await sleep(100);
+            adj.value = 0;
+            await key(Clutter.KEY_a);
+            cursorSeen('sonda yazma');
+            for (let i = 0; i < 3; i++) {
+                await key(Clutter.KEY_Return);
+                cursorSeen('sonda Enter');
+                await key(Clutter.KEY_b);
+                cursorSeen('Enter sonrası yazma');
+            }
+
+            // tekerlek, imleç kutunun üstünde
+            const [sx, sy] = sc.get_transformed_position();
+            ptr.notify_absolute_motion(GLib.get_monotonic_time(), sx + sc.width / 2, sy + sc.height / 2);
+            await sleep(200);
+            const under = global.stage.get_actor_at_pos(Clutter.PickMode.REACTIVE, sx + sc.width / 2, sy + sc.height / 2);
+            this._ok(under === ct, `imleç kutunun üstünde değil: ${under}`);
+            const before = adj.value;
+            for (let i = 0; i < 5; i++) {
+                ptr.notify_discrete_scroll(GLib.get_monotonic_time(), Clutter.ScrollDirection.UP, Clutter.ScrollSource.WHEEL);
+                await sleep(60);
+            }
+            await sleep(400);
+            this._ok(adj.value < before, `tekerlek kaydırmadı ${before} -> ${adj.value}`);
+            const kept = adj.value;
+            await sleep(300);
+            this._eq(adj.value, kept, 'görünüm geri sıçradı');
+
+            // kısa not: çubuk yok
+            ct.get_parent().set_text('Short');
+            await sleep(300);
+            this._ok(!sc.vscrollbar_visible, `kısa not (düzenleme): çubuk görünür ${adj.upper}/${adj.page_size}`);
+            this._click('ska-note-edit');
+            await sleep(300);
+            this._ok(!sc.vscrollbar_visible, `kısa not (önizleme): çubuk görünür ${adj.upper}/${adj.page_size}`);
+
+            this._click('ska-note-del');
+            await sleep(150);
+            this._eq(this.app.data.notes.map(x => x.id), old);
+            this._w('ska-snack').visible = false;
+            this._click('ska-tab-tasks');
+            ptr.notify_absolute_motion(GLib.get_monotonic_time(), 5, 795);
+            await sleep(100);
+        });
+
         await this._step('hatırlatma: bildirim bir kez gelir', async () => {
             NOW = new Date(2026, 11, 12, 11, 40);
             this._type('Meeting 11:45');

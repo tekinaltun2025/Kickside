@@ -42,8 +42,8 @@
 .ska-root.ska-light .ska-scroll { min-height: 140px; max-height: 720px; }
 .ska-root.ska-light .ska-scroll StScrollBar { min-width: 4px; min-height: 4px; padding: 0 2px 0 0; }
 .ska-root.ska-light .ska-scroll StScrollBar StBin#trough { background-color: transparent; border: 0; border-radius: 2px; margin: 0; }
-.ska-root.ska-light .ska-scroll StScrollBar > .vhandle { min-width: 4px; width: 4px; background-color: #B4BEC2; border: 0; border-radius: 2px; margin: 0; transition-duration: 120ms; }
-.ska-root.ska-light .ska-scroll StScrollBar > .vhandle:hover, .ska-root.ska-light .ska-scroll StScrollBar > .vhandle:active { background-color: #8A979C; }
+.ska-root.ska-light .ska-scroll StScrollBar > .vhandle { min-width: 4px; width: 4px; background-color: #8A979C; border: 0; border-radius: 2px; margin: 0; transition-duration: 120ms; }
+.ska-root.ska-light .ska-scroll StScrollBar > .vhandle:hover, .ska-root.ska-light .ska-scroll StScrollBar > .vhandle:active { background-color: #55656D; }
 .ska-root.ska-light .ska-list { padding: 0 6px 8px 6px; }
 .ska-root.ska-light .ska-grp { font-weight: 600; font-size: 12px; color: #55656D; padding: 10px 8px 2px 8px; }
 .ska-root.ska-light .ska-grp-first { padding-top: 6px; }
@@ -283,8 +283,8 @@
 .ska-root.ska-dark .ska-scroll { min-height: 140px; max-height: 720px; }
 .ska-root.ska-dark .ska-scroll StScrollBar { min-width: 4px; min-height: 4px; padding: 0 2px 0 0; }
 .ska-root.ska-dark .ska-scroll StScrollBar StBin#trough { background-color: transparent; border: 0; border-radius: 2px; margin: 0; }
-.ska-root.ska-dark .ska-scroll StScrollBar > .vhandle { min-width: 4px; width: 4px; background-color: #4A5A62; border: 0; border-radius: 2px; margin: 0; transition-duration: 120ms; }
-.ska-root.ska-dark .ska-scroll StScrollBar > .vhandle:hover, .ska-root.ska-dark .ska-scroll StScrollBar > .vhandle:active { background-color: #70818A; }
+.ska-root.ska-dark .ska-scroll StScrollBar > .vhandle { min-width: 4px; width: 4px; background-color: #70818A; border: 0; border-radius: 2px; margin: 0; transition-duration: 120ms; }
+.ska-root.ska-dark .ska-scroll StScrollBar > .vhandle:hover, .ska-root.ska-dark .ska-scroll StScrollBar > .vhandle:active { background-color: #A6B4B8; }
 .ska-root.ska-dark .ska-list { padding: 0 6px 8px 6px; }
 .ska-root.ska-dark .ska-grp { font-weight: 600; font-size: 12px; color: #A6B4B8; padding: 10px 8px 2px 8px; }
 .ska-root.ska-dark .ska-grp-first { padding-top: 6px; }

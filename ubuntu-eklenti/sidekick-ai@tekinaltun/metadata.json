@@ -4,5 +4,5 @@
   "description": "Tasks, notes, mail, calendar and an assistant in a panel next to the clock. Data stays on this computer; Google Drive backup is optional.",
   "shell-version": ["50"],
   "version": 2,
-  "version-name": "2.0.1"
+  "version-name": "2.0.2"
 }

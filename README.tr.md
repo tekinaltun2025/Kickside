@@ -17,7 +17,12 @@ Sidekick AI bir GNOME Shell eklentisidir. Üst çubuğa, saatin hemen yanına te
 
 Pencerenin içindeki bütün yazılar İngilizcedir.
 
-> **Sürüm 2.0.1.** Ubuntu 26.04 ve GNOME Shell 50 (Wayland) üzerinde geliştirildi ve test edildi. Ayrıntı için [Durum ve yol haritası](#durum-ve-yol-haritası) bölümüne bakın.
+> **Sürüm 2.0.2.** Ubuntu 26.04 ve GNOME Shell 50 (Wayland) üzerinde geliştirildi ve test edildi. Ayrıntı için [Durum ve yol haritası](#durum-ve-yol-haritası) bölümüne bakın.
+
+## 2.0.2'de yeni olanlar
+
+- **Uzun notlar kayar.** Not panelden uzunsa sağda kaydırma çubuğu çıkar; hem okuma hem düzenleme kipinde. Yazarken görünüm imleci takip eder.
+- Notun ortasına yazarken imleç artık sona atlamıyor.
 
 ## 2.0.1'de yeni olanlar
 
